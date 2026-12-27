@@ -1,0 +1,240 @@
+<Defs>
+  <HediffDef>
+    <defName>NW_Brute</defName><label>brute</label>
+    <description>Thick muscle cushions blows and gives this slow mutant a crushing bite.</description>
+    <isBad>false</isBad><initialSeverity>1</initialSeverity>
+    <stages><li><statFactors><IncomingDamageFactor>0.5</IncomingDamageFactor><MeleeDamageFactor>1.8</MeleeDamageFactor><MoveSpeed>0.8</MoveSpeed></statFactors></li></stages>
+  </HediffDef>
+  <HediffDef>
+    <defName>NW_Runner</defName><label>runner</label>
+    <description>Exposed muscle propels this fragile mutant ahead of the pack.</description>
+    <isBad>false</isBad><initialSeverity>1</initialSeverity>
+    <stages><li><statFactors><IncomingDamageFactor>1.5</IncomingDamageFactor><MoveSpeed>1.85</MoveSpeed></statFactors></li></stages>
+  </HediffDef>
+  <HediffDef>
+    <defName>NW_AnimalFever</defName><label>animal gray fever</label>
+    <description>Untreated fever kills in six hours. Tending slows it. Destroy the corpse before it rises and spreads fever to more animals.</description>
+    <hediffClass>Nightwatch.Fever</hediffClass><initialSeverity>0.001</initialSeverity><maxSeverity>1</maxSeverity><tendable>true</tendable>
+    <comps><li Class="HediffCompProperties_TendDuration"><baseTendDurationHours>12</baseTendDurationHours></li></comps>
+  </HediffDef>
+
+  <ThingDef ParentName="NW_RisenBase" Name="NW_FeralBase">
+    <defName>NW_Feral</defName><label>undead predator</label>
+    <description>A quick, hungry animal raised by gray fever. Its bite can turn other animals and infect people.</description>
+    <statBases><MoveSpeed>4.5</MoveSpeed></statBases>
+    <race><body>QuadrupedAnimalWithPawsAndTail</body><baseBodySize>0.68</baseBodySize><baseHealthScale>0.48</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Mauler</defName><label>large undead predator</label>
+    <statBases><MoveSpeed>3.3</MoveSpeed><MeleeDamageFactor>1.45</MeleeDamageFactor></statBases>
+    <race><body>QuadrupedAnimalWithPaws</body><baseBodySize>1.6</baseBodySize><baseHealthScale>0.95</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Serpent</defName><label>undead snake</label>
+    <statBases><MoveSpeed>3.5</MoveSpeed></statBases>
+    <tools Inherit="False"><li><label>venom fangs</label><capacities><li>ToxicBite</li></capacities><power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup></li></tools>
+    <race><body>Snake</body><baseBodySize>0.35</baseBodySize><baseHealthScale>0.32</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Critter</defName><label>small undead animal</label>
+    <statBases><MoveSpeed>4.1</MoveSpeed><MeleeDamageFactor>0.55</MeleeDamageFactor></statBases>
+    <race><baseBodySize>0.24</baseBodySize><baseHealthScale>0.24</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Grazer</defName><label>large undead animal</label>
+    <description>A heavy animal turned by gray fever. Its bite can turn other animals and infect people.</description>
+    <statBases><MoveSpeed>3.1</MoveSpeed><MeleeDamageFactor>1.4</MeleeDamageFactor></statBases>
+    <race><body>QuadrupedAnimalWithHooves</body><baseBodySize>1.65</baseBodySize><baseHealthScale>0.95</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Fowl</defName><label>undead bird</label>
+    <statBases><MoveSpeed>3.8</MoveSpeed></statBases>
+    <tools Inherit="False"><li><label>beak</label><capacities><li>Bite</li></capacities><power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Beak</linkedBodyPartsGroup></li></tools>
+    <race><body>Bird</body><baseBodySize>0.35</baseBodySize><baseHealthScale>0.32</baseHealthScale></race>
+  </ThingDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Brute</defName><label>risen brute</label><race>NW_Risen</race><combatPower>88</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Brute</texPath><drawSize>1.85</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Brute</texPath><drawSize>1.85</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Burster</defName><label>risen burster</label><race>NW_Risen</race><combatPower>62</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Burster</texPath><drawSize>1.62</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Burster</texPath><drawSize>1.62</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_BeastHunter</defName><label>risen beast hunter</label><race>NW_Risen</race><combatPower>53</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/BeastHunter</texPath><drawSize>1.5</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/BeastHunter</texPath><drawSize>1.5</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Runner</defName><label>risen runner</label><race>NW_Risen</race><combatPower>53</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Runner</texPath><drawSize>1.43</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Runner</texPath><drawSize>1.43</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Screamer</defName><label>risen screamer</label><race>NW_Risen</race><combatPower>53</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Screamer</texPath><drawSize>1.58</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Screamer</texPath><drawSize>1.58</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Chitin</defName><label>undead insect</label>
+    <statBases><MoveSpeed>3.5</MoveSpeed></statBases>
+    <tools Inherit="False"><li><label>mandibles</label><capacities><li>Bite</li></capacities><power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup></li></tools>
+    <description>A dead insect driven by gray fever. Avoid its infectious mandibles.</description>
+    <race><body>BeetleLike</body><baseBodySize>0.78</baseBodySize><baseHealthScale>0.6</baseHealthScale></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Primate</defName><label>undead primate</label>
+    <race><body>Monkey</body></race>
+  </ThingDef>
+  <ThingDef ParentName="NW_FeralBase">
+    <defName>NW_Shell</defName><label>undead turtle</label>
+    <statBases><MoveSpeed>2.4</MoveSpeed></statBases>
+    <tools Inherit="False"><li><label>beak</label><capacities><li>Bite</li></capacities><power>4</power><cooldownTime>2</cooldownTime><linkedBodyPartsGroup>TurtleBeakAttackTool</linkedBodyPartsGroup></li></tools>
+    <race><body>TurtleLike</body></race>
+  </ThingDef>
+
+  <!-- Keep the original family kinds loadable in older colonies. -->
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Hound</defName><label>undead hound</label><race>NW_Feral</race><combatPower>43</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Hound</texPath><drawSize>1.42</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Hound</texPath><drawSize>1.42</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Cat</defName><label>undead cat</label><race>NW_Feral</race><combatPower>38</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Cat</texPath><drawSize>1.22</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Cat</texPath><drawSize>1.22</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Bear</defName><label>undead bear</label><race>NW_Mauler</race><combatPower>65</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Bear</texPath><drawSize>1.95</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Bear</texPath><drawSize>1.95</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Hare</defName><label>undead hare</label><race>NW_Critter</race><combatPower>24</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Hare</texPath><drawSize>0.91</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Hare</texPath><drawSize>0.91</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Rat</defName><label>undead rodent</label><race>NW_Critter</race><combatPower>22</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Rat</texPath><drawSize>0.86</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Rat</texPath><drawSize>0.86</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Bird</defName><label>undead bird</label><race>NW_Fowl</race><combatPower>29</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Bird</texPath><drawSize>1.06</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Bird</texPath><drawSize>1.06</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Boar</defName><label>undead pig</label><race>NW_Grazer</race><combatPower>60</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Boar</texPath><drawSize>1.47</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Boar</texPath><drawSize>1.47</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Cattle</defName><label>undead bovine</label><race>NW_Grazer</race><combatPower>60</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Cattle</texPath><drawSize>1.78</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Cattle</texPath><drawSize>1.78</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Woolly</defName><label>shaggy undead grazer</label><race>NW_Grazer</race><combatPower>60</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Woolly</texPath><drawSize>1.95</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Woolly</texPath><drawSize>1.95</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Horse</defName><label>undead pack animal</label><race>NW_Grazer</race><combatPower>60</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Horse</texPath><drawSize>1.86</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Horse</texPath><drawSize>1.86</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Buck</defName><label>undead deer</label><race>NW_Grazer</race><combatPower>60</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Buck</texPath><drawSize>1.6</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Buck</texPath><drawSize>1.6</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Elephant</defName><label>undead elephant</label><race>NW_Grazer</race><combatPower>68</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Elephant</texPath><drawSize>2.45</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Elephant</texPath><drawSize>2.45</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Horn</defName><label>horned undead beast</label><race>NW_Grazer</race><combatPower>67</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Horn</texPath><drawSize>2.2</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Horn</texPath><drawSize>2.2</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Reptile</defName><label>undead reptile</label><race>NW_Critter</race><combatPower>27</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Reptile</texPath><drawSize>1.13</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Reptile</texPath><drawSize>1.13</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Snake</defName><label>undead snake</label><race>NW_Serpent</race><combatPower>27</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Snake</texPath><drawSize>1.2</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Snake</texPath><drawSize>1.2</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Stray</defName><label>undead beast</label><race>NW_Feral</race><combatPower>43</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Stray</texPath><drawSize>1.4</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Stray</texPath><drawSize>1.4</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+</Defs>

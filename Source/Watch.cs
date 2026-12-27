@@ -1,0 +1,328 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using Verse;
+global using Verse.AI;
+global using RimWorld;
+global using RimWorld.Planet;
+using UnityEngine;
+namespace Nightwatch;
+
+public class Options : ModSettings
+{
+    public bool mechs, insects;
+    public int limit = 100;
+    public int mutantPercent = 3;
+    public TrapTargets trapTargets;
+    public string TrapLabel => trapTargets switch {
+        TrapTargets.Everyone => "Realistic traps",
+        TrapTargets.Hostiles => "All hostiles",
+        _ => "Zombies only"
+    };
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref mechs, "mechs");
+        Scribe_Values.Look(ref insects, "insects");
+        Scribe_Values.Look(ref limit, "limit", 100);
+        Scribe_Values.Look(ref mutantPercent, "mutantPercent", 3);
+        Scribe_Values.Look(ref trapTargets, "nwTrapTargets", TrapTargets.Zombies);
+    }
+    public Options Copy() => (Options)MemberwiseClone();
+}
+
+public class WatchMod : Mod
+{
+    public static Options defaults;
+    public WatchMod(ModContentPack pack) : base(pack) => defaults = GetSettings<Options>();
+    public override string SettingsCategory() => "Nightwatch";
+    public override void DoSettingsWindowContents(Rect rect)
+    {
+        WatchGame game = Current.Game?.GetComponent<WatchGame>();
+        Options opt = game?.settings ?? defaults;
+        Listing_Standard ui = new();
+        ui.Begin(rect);
+        ui.Label(game == null ? "Mara Nightwatch  /  Defaults for new campaigns" : "Mara Nightwatch  /  This save");
+        ui.GapLine();
+        ui.Label($"Incoming wave limit per settlement: {opt.limit} zombies");
+        opt.limit = (int)Math.Round(ui.Slider(opt.limit, 10, 300) / 5f) * 5;
+        ui.Label("Includes survivors under cover. Infected people and animals can rise above this limit.");
+        ui.Gap();
+        ui.Label($"Mutant chance in waves and ruins: {opt.mutantPercent}%");
+        opt.mutantPercent = (int)Math.Round(ui.Slider(opt.mutantPercent,0,10));
+        ui.Label("Beast hunters and infected animals can spread an outbreak across the map. Zero stops new mutants.");
+        ui.Gap();
+        if (ui.ButtonTextLabeled("Trap targeting", opt.TrapLabel))
+            Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption> {
+                new("Zombies only", () => opt.trapTargets = TrapTargets.Zombies),
+                new("All hostiles", () => opt.trapTargets = TrapTargets.Hostiles),
+                new("Realistic traps (friendly fire)", () => opt.trapTargets = TrapTargets.Everyone)
+            }));
+        ui.Label(opt.trapTargets == TrapTargets.Everyone
+            ? "Warning! Snares and raised retractable spikes can harm colonists, visitors and livestock."
+            : "Applies to snares and retractable spikes. Set alarm targets separately for each defense group.");
+        ui.Gap();
+        ui.CheckboxLabeled("Allow hostile mechanoid encounters", ref opt.mechs);
+        ui.CheckboxLabeled("Allow hostile insect encounters", ref opt.insects);
+        ui.Label("These filters apply while Mara is selected. Existing enemies, accepted quests and scripted expansion objectives remain.");
+        if (game != null)
+            foreach (Map m in Find.Maps.Where(m => m.IsPlayerHome))
+                ui.Label(m.Parent.LabelCap + "  /  " + m.GetComponent<WatchMap>().Report);
+        ui.End();
+    }
+}
+
+public static class NW
+{
+    public static WatchGame Game => Current.Game.GetComponent<WatchGame>();
+    public static bool Active => Current.Game?.storyteller?.def?.defName == "NW_Mara";
+    public static int Now => Find.TickManager.TicksGame;
+    public static T Def<T>(string id) where T:Def => DefDatabase<T>.GetNamed("NW_" + id);
+    public static bool Undead(Pawn p) => p?.RaceProps?.thinkTreeMain?.defName=="NW_Hunt";
+    public static bool Beast(Pawn p) => Undead(p) && p.def.defName is not ("NW_Risen" or "NW_Returned");
+    public static string ArrivalKind() => Rules.ArrivalKind(Game.settings.mutantPercent,Rand.Range(0,100*Rules.Mutants.Length));
+    public static string AnimalKind(string race) =>
+        Rules.AnimalKind(race,id=>DefDatabase<PawnKindDef>.GetNamedSilentFail(id)!=null);
+    public static Risen State(Pawn p) => p.health.hediffSet.GetFirstHediffOfDef(Def<HediffDef>("Dead")) as Risen;
+    public static void Letter(string title, string text, LookTargets where, bool danger=false)
+        => Find.LetterStack.ReceiveLetter(title, text, danger ? LetterDefOf.ThreatBig : LetterDefOf.NeutralEvent, where);
+    public static Pawn Spawn(Map map, IntVec3 at, string name = null, bool assault = false, Pawn former = null,
+        float wealth = 0, string kind = "Risen")
+    {
+        if (former != null)
+            kind = former.RaceProps.Animal ? AnimalKind(former.def.defName) : Remains.Headless(former) ? "Headless" : "Returned";
+        var z = PawnGenerator.GeneratePawn(Def<PawnKindDef>(kind), Faction.OfAncientsHostile);
+        if (former != null) z.health.Reset();
+        if (!string.IsNullOrEmpty(name)) z.Name = new NameSingle(name);
+        var state = (Risen)z.health.AddHediff(Def<HediffDef>("Dead"));
+        if (Beast(z)) state.InheritAnimal(former);
+        state.assault = assault;
+        state.Severity = Rand.Range(0.7f,1.3f);
+        // Increase incoming damage instead of shrinking inherited wounds or changing live pawns.
+        if (!Beast(z))
+        {
+            float fragility = z.HealthScale/Rules.Toughness(wealth) - 1f;
+            if (fragility > 0.001f) z.health.AddHediff(Def<HediffDef>("Frail")).Severity = fragility;
+            if (former == null) state.RandomizeBody();
+            if (kind is "Brute" or "Runner") z.health.AddHediff(Def<HediffDef>(kind));
+        }
+        if (former!=null) Remains.Inherit(former,z);
+        return (Pawn)GenSpawn.Spawn(z, at, map, Rot4.Random);
+    }
+}
+
+public partial class WatchGame : GameComponent
+{
+    public Options settings;
+    public WatchGame(Game game) => settings = WatchMod.defaults?.Copy() ?? new();
+    public override void ExposeData()
+    {
+        Scribe_Deep.Look(ref settings, "settings");
+        settings ??= WatchMod.defaults?.Copy() ?? new();
+        SaveDead();
+    }
+    public override void GameComponentTick()
+    {
+        if (NW.Now % 60 != 0) return;
+        CheckDead();
+        if (!NW.Active) return;
+        var comps = Find.Storyteller.storytellerComps;
+        for (int i=0; i<comps.Count; i++)
+            if (comps[i] is StorytellerComp_DeepDrillInfestation and not Drilling)
+            {
+                comps[i] = new Drilling { props = comps[i].props };
+                comps[i].Initialize();
+            }
+    }
+}
+
+public class RadioProperties : StorytellerCompProperties_RandomQuest
+{
+    public RadioProperties() => compClass=typeof(Radio);
+}
+public class Radio : StorytellerComp_RandomQuest
+{
+    public override IEnumerable<FiringIncident> MakeIntervalIncidents(IIncidentTarget target)
+    {
+        foreach(var incident in base.MakeIntervalIncidents(target))
+        {
+            if(incident.def==IncidentDefOf.GiveQuest_Random) incident.def=NW.Def<IncidentDef>("Radio");
+            yield return incident;
+        }
+    }
+}
+
+// Screen Mara's random leads before adding them to the quest log, including
+// automatically accepted leads. Never touch existing quests or scripted summons.
+public class RadioOffer : IncidentWorker_GiveQuest
+{
+    protected override void GiveQuest(IncidentParms parms, QuestScriptDef questDef)
+    {
+        var opt=NW.Game.settings;
+        if(!NW.Active || (opt.insects && opt.mechs)) { base.GiveQuest(parms,questDef); return; }
+        bool Blocked(string id) => id!=null &&
+            ((!opt.mechs && (id.Contains("Mech",StringComparison.OrdinalIgnoreCase) || id.Contains("ShipPartCrash"))) ||
+             (!opt.insects && (id.Contains("Insect") || id.Contains("Infestation") || id.Contains("Hive"))));
+        if(Blocked(questDef.defName)) return;
+        RimWorld.QuestGen.Slate slate=new();
+        slate.Set("points",parms.points);
+        var q=RimWorld.QuestGen.QuestGen.Generate(questDef,slate);
+        if(q.InvolvedFactions.Any(f=>f!=null && ((!opt.mechs && f==Faction.OfMechanoids) || (!opt.insects && f==Faction.OfInsects))) ||
+           q.PartsListForReading.Any(p=>Blocked(p.GetType().Name) ||
+               p is QuestPart_Incident fire && Blocked(fire.incident?.defName) ||
+               p is QuestPart_SpawnWorldObject {worldObject: Site site} && site.parts.Any(s=>Blocked(s.def.defName))))
+        {
+            q.CleanupQuestParts();
+            return;
+        }
+        Find.QuestManager.Add(q);
+        if(!q.hidden && questDef.sendAvailableLetter) QuestUtility.SendLetterQuestAvailable(q);
+    }
+}
+public class Drilling : StorytellerComp_DeepDrillInfestation
+{
+    public override IEnumerable<FiringIncident> MakeIntervalIncidents(IIncidentTarget target) =>
+        NW.Game.settings.insects ? base.MakeIntervalIncidents(target) : Enumerable.Empty<FiringIncident>();
+}
+
+public partial class WatchMap : MapComponent
+{
+    public int night;
+    int lastHour = -1, pending, nextSite, lastRescue = -999999;
+    IntVec3 waveEntry = IntVec3.Invalid;
+    float waveWealth;
+    bool monitoring;
+    public readonly List<Defense> devices = new();
+    public WatchMap(Map map):base(map) {}
+    public string Report => (NW.Active ? "Night " : "Paused at night ") + night + "  /  " + Count + " risen here";
+    public int Count => map.mapPawns.AllPawnsSpawned.Count(NW.Undead);
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref night,"night");
+        Scribe_Values.Look(ref lastHour,"lastHour",-1);
+        Scribe_Values.Look(ref monitoring,"monitoring");
+        Scribe_Values.Look(ref pending,"pending");
+        Scribe_Values.Look(ref waveEntry,"waveEntry",IntVec3.Invalid);
+        Scribe_Values.Look(ref waveWealth,"waveWealth");
+        SaveBursters();
+        SaveFortress();
+        Scribe_Values.Look(ref nextSite,"nextSite");
+        Scribe_Values.Look(ref lastRescue,"lastRescue",-999999);
+    }
+    public override void MapGenerated()
+    {
+        // The filters act at creation only. Never remove pawns on load or
+        // on a quest map with pre-existing objectives.
+        if (!NW.Active || map.Parent==null || map.Parent.questTags?.Count>0) return;
+        if (!map.IsPlayerHome && map.Parent is Site site && !site.MainSitePartDef.defName.StartsWith("NW_")) return;
+        if (!map.IsPlayerHome && map.Parent is not Site && map.Parent.def!=WorldObjectDefOf.Ambush) return;
+        var opt = NW.Game.settings;
+        foreach (var pawn in map.mapPawns.AllPawnsSpawned.ToArray())
+            if (pawn.Faction != Faction.OfPlayer &&
+                ((!opt.insects && pawn.Faction!=null && pawn.Faction == Faction.OfInsects) ||
+                 (!opt.mechs && pawn.RaceProps.IsMechanoid && pawn.HostileTo(Faction.OfPlayer))))
+                pawn.Destroy();
+        if (!opt.insects)
+            foreach (var hive in map.listerThings.ThingsOfDef(ThingDefOf.Hive).ToArray()) hive.Destroy();
+    }
+    public override void MapComponentTick()
+    {
+        int now = NW.Now;
+        if (now%30 != 0) return;
+        TickFortress();
+        TickBursters();
+        if (now%90 == 0 && !Rules.Night(GenLocalDate.HourInteger(map))) BurnRemains();
+        ObserveNoise();
+        if (!map.IsPlayerHome || !NW.Active)
+        {
+            monitoring = false;
+            pending = 0;
+            return;
+        }
+        int hour = GenLocalDate.HourInteger(map);
+        if (!monitoring)
+        {
+            monitoring = true;
+            lastHour = hour;
+            NW.Letter("Nightwatch online", night == 0 ?
+                "Mara is on the air. The next two complete nights are yours. The first wave comes at 20:00 on night 3. Check Nightwatch settings for the local count." :
+                $"Mara is back. The next dusk starts night {night+1}.", new TargetInfo(map.Center,map));
+        }
+        if (lastHour != hour)
+        {
+            lastHour = hour;
+            if (hour == 20) Dusk();
+            if (hour == 6) pending = 0;
+            if (hour == 10 && night >= nextSite)
+            {
+                nextSite = night + Rand.RangeInclusive(2,4);
+                Offer(false, 0);
+            }
+            if (hour == 12 && night > 2 && !Rules.Horde(night+1) && !Rules.Horde(night)) Encounter();
+        }
+        if (pending <= 0) return;
+        pending = Math.Min(pending, NW.Game.settings.limit-Count);
+        if (pending <= 0) { pending = 0; return; }
+        // Saves made before grouped raids have a queue but no entry point.
+        if (!waveEntry.IsValid && !ChooseEntry()) { pending = 0; return; }
+        int batch = Math.Min(8,pending);
+        var bounds = CellRect.WholeMap(map);
+        foreach (var cell in GenRadial.RadialCellsAround(waveEntry,8,true))
+        {
+            if (!bounds.IsOnEdge(cell) || !CanEnter(cell)) continue;
+            NW.Spawn(map,cell,assault:true,wealth:waveWealth,kind:NW.ArrivalKind());
+            pending--;
+            if (--batch == 0) break;
+        }
+    }
+    bool CanEnter(IntVec3 c) => c.Standable(map) && !c.Fogged(map) &&
+        c.GetFirstPawn(map)==null && map.reachability.CanReachColony(c);
+    bool ChooseEntry() =>
+        CellFinder.TryFindRandomEdgeCellWith(c => Rules.NearCorner(c.x,c.z,map.Size.x,map.Size.z)
+            && CanEnter(c), map, 0f, out waveEntry) ||
+        CellFinder.TryFindRandomEdgeCellWith(CanEnter, map, 0f, out waveEntry);
+
+    void Dusk()
+    {
+        night++;
+        int count = Count;
+        waveWealth = map.PlayerWealthForStoryteller;
+        pending = Rules.Wave(night,map.mapPawns.FreeColonistsSpawnedCount,NW.Game.settings.limit,count,
+            Math.Clamp(Find.Storyteller.difficulty.threatScale,0.3f,2.5f),waveWealth);
+        waveEntry = IntVec3.Invalid;
+        if (pending > 0 && !ChooseEntry()) pending = 0;
+        foreach (Pawn p in map.mapPawns.AllPawnsSpawned)
+            if (NW.Undead(p) && NW.State(p) is Risen z)
+                z.assault = !Rules.Rest(night) && night >= 3;
+        string header = $"Night {night}  /  ";
+        string label = header + (night<3 ? "Preparation" : Rules.Rest(night) ? "Recovery" :
+            Rules.Horde(night) ? "The seventh night" : "Nightfall");
+        string incoming = pending > 0 ?
+            $"{pending} incoming from the {Rules.Approach(waveEntry.x,waveEntry.z,map.Size.x,map.Size.z)}." :
+            "No new arrivals.";
+        string msg = night<3 ? "No wave tonight. Fortify your doors." :
+            Rules.Rest(night) ? "No new wave. Survivors roam and can still detect you." :
+            $"{incoming} {count} already on the map. Stay clear of the wounded and hold until sunrise.";
+        var target = new TargetInfo(waveEntry.IsValid ? waveEntry : map.Center,map);
+        if (Rules.Horde(night)) NW.Letter(label,msg,target,true);
+        else if (pending > 0) Messages.Message(label+" — "+msg,target,MessageTypeDefOf.ThreatSmall,false);
+        else Messages.Message(label+" — "+msg,MessageTypeDefOf.NeutralEvent,false);
+    }
+    void Encounter()
+    {
+        var opt = NW.Game.settings;
+        if (!Rand.Chance(0.17f)) return;
+        string type = Rand.Element("RaidEnemy","ManhunterPack","RaidEnemy");
+        if (opt.insects && Rand.Chance(.25f)) type="Infestation";
+        if (opt.mechs && Rand.Chance(.25f)) type=Rand.Element("DefoliatorShipPartCrash","PsychicEmanatorShipPartCrash","RaidEnemy");
+        var def=DefDatabase<IncidentDef>.GetNamedSilentFail(type);
+        if (def==null) return;
+        var parms=StorytellerUtility.DefaultParmsNow(def.category,map);
+        if(type=="RaidEnemy")
+        {
+            parms.faction = opt.mechs && Rand.Chance(.25f) ? Faction.OfMechanoids :
+                Find.FactionManager.AllFactions.Where(f => !f.Hidden && f.def.humanlikeFaction && !f.defeated && f.HostileTo(Faction.OfPlayer)).RandomElementWithFallback();
+            if (parms.faction==null) return;
+        }
+        if (def.Worker.CanFireNow(parms)) def.Worker.TryExecute(parms);
+    }
+}

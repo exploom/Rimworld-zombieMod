@@ -1,0 +1,55 @@
+<Defs>
+  <SitePartDef>
+    <defName>NW_Home</defName><label>abandoned house</label><description>Low danger. Search for food, clothing and tools. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapHome</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Home</defName><linkWithSite>NW_Home</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Market</defName><label>supermarket</label><description>Moderate danger. Search for preserved food and textiles. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapMarket</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Market</defName><linkWithSite>NW_Market</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Factory</defName><label>abandoned factory</label><description>Moderate danger. Search for components and metals. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapFactory</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Factory</defName><linkWithSite>NW_Factory</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Station</defName><label>police station</label><description>High danger. Search for guns and armor. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapStation</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Station</defName><linkWithSite>NW_Station</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Hospital</defName><label>abandoned hospital</label><description>High danger. Search for medicine and a chance of serum. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapHospital</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Hospital</defName><linkWithSite>NW_Hospital</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Base</defName><label>military base</label><description>Very high danger. Search for rifles and armor. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapBase</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Base</defName><linkWithSite>NW_Base</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_City</defName><label>ruined city</label><description>Extreme danger. Search for mixed salvage and a chance to encounter a survivor. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapCity</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_City</defName><linkWithSite>NW_City</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <SitePartDef>
+    <defName>NW_Rescue</defName><label>emergency clinic</label><description>High danger. Search for a confirmed dose of dawn serum. Expect dormant dead under roofs.</description>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapRescue</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
+  </SitePartDef>
+  <GenStepDef><defName>NW_Rescue</defName><linkWithSite>NW_Rescue</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
+  <QuestScriptDef><defName>NW_LastCall</defName><rootSelectionWeight>0</rootSelectionWeight><autoAccept>true</autoAccept>
+    <questNameRules><rulesStrings><li>questName->Last call for dawn serum</li></rulesStrings></questNameRules>
+    <questDescriptionRules><rulesStrings><li>questDescription->A field medic left a sealed dose of dawn serum in an abandoned clinic. Reach the clinic within two days to confirm the lead. Search the wards and bring the dose home before gray fever claims your patient. Watch the shadows.</li></rulesStrings></questDescriptionRules>
+    <root Class="Nightwatch.LastCall"/>
+  </QuestScriptDef>
+</Defs>

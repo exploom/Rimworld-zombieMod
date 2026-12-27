@@ -1,0 +1,12 @@
+<ModMetaData>
+  <name>Nightwatch — The Seventh Night</name>
+  <author>Nightwatch Project</author>
+  <packageId>nightwatch.seventhnight</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <loadAfter><li>Ludeon.RimWorld</li><li>CETeam.CombatExtended</li><li>VanillaExpanded.VFEArchitect</li><li>VanillaExpanded.VFESecurity</li></loadAfter>
+  <description>Choose Mara Nightwatch as storyteller to begin. Two safe nights, then waves of the dead. On every seventh night the survivors converge on your colony. Find serum in abandoned hospitals, brace your doors and keep the dead out of the shade.
+
+Build wooden snares under Security. Research Mechanical defenses for retractable spikes and shutters, or Automated security to link sensors and UV lights. Complete both projects to coordinate lockdowns from a security console.
+
+Enable on a copy of an existing save or start a new colony. Switch storytellers to pause the waves. Keep the mod installed while playing a save that uses its content.</description>
+</ModMetaData>

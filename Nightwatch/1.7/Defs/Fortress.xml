@@ -1,0 +1,83 @@
+<Defs>
+  <ResearchProjectDef>
+    <defName>NW_Mechanical</defName>
+    <label>mechanical defenses</label>
+    <description>Crank shutters and retractable spikes by hand. Complete automated security to add motors to either defense for one component each.</description>
+    <baseCost>600</baseCost><techLevel>Medieval</techLevel>
+    <prerequisites><li>Smithing</li></prerequisites>
+    <researchViewX>2</researchViewX><researchViewY>3.50</researchViewY>
+  </ResearchProjectDef>
+  <ResearchProjectDef>
+    <defName>NW_Automation</defName>
+    <label>automated security</label>
+    <description>Group sensors and UV lights at a security console. Complete mechanical defenses to motorize spikes and shutters for coordinated lockdowns.</description>
+    <baseCost>1200</baseCost><techLevel>Industrial</techLevel>
+    <prerequisites><li>MicroelectronicsBasics</li></prerequisites>
+    <researchViewX>11</researchViewX><researchViewY>6.00</researchViewY>
+  </ResearchProjectDef>
+  <JobDef>
+    <defName>NW_Operate</defName>
+    <driverClass>Nightwatch.OperateFortification</driverClass>
+    <reportString>working on TargetA.</reportString>
+  </JobDef>
+
+  <ThingDef ParentName="BuildingBase" Name="NW_SurfaceDefense" Abstract="True">
+    <thingClass>Nightwatch.FortTrap</thingClass>
+    <designationCategory>Security</designationCategory>
+    <rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent>
+    <pathCost>0</pathCost><tickerType>Normal</tickerType>
+    <drawerType>RealtimeOnly</drawerType>
+    <comps><li><compClass>Nightwatch.FortDevice</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="NW_SurfaceDefense">
+    <defName>NW_Snare</defName><label>wooden snare</label>
+    <description>A loop holds the first eligible target for five seconds. Order a colonist to reset it after use. Check trap targeting in Nightwatch settings.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Snare</texPath></graphicData>
+    <uiIconPath>Nightwatch/Snare</uiIconPath>
+    <statBases><MaxHitPoints>65</MaxHitPoints><WorkToBuild>420</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <costList><WoodLog>20</WoodLog></costList>
+  </ThingDef>
+  <ThingDef ParentName="NW_SurfaceDefense">
+    <defName>NW_Retractable</defName><label>retractable spikes</label>
+    <description>Raise to slow traffic and stab eligible targets. Lower for free passage. Install a motor after researching automated security.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Retractable</texPath></graphicData>
+    <uiIconPath>Nightwatch/Retractable</uiIconPath>
+    <statBases><MaxHitPoints>210</MaxHitPoints><WorkToBuild>1500</WorkToBuild><Flammability>0.1</Flammability></statBases>
+    <costList><Steel>40</Steel></costList>
+    <researchPrerequisites><li>NW_Mechanical</li></researchPrerequisites>
+    <comps><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>0</basePowerConsumption><alwaysDisplayAsUsingPower>true</alwaysDisplayAsUsingPower><showPowerNeededIfOff>false</showPowerNeededIfOff></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="DoorBase">
+    <defName>NW_Shutter</defName><label>emergency shutter</label>
+    <description>Starts open. Crank shut to seal a passage. Only an explicit command can reopen a sealed shutter. Install a motor for remote and automatic control.</description>
+    <thingClass>Nightwatch.FortDoor</thingClass>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Shutter</texPath></graphicData>
+    <uiIconPath>Nightwatch/Shutter</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>760</MaxHitPoints><WorkToBuild>2850</WorkToBuild><Flammability>0.1</Flammability></statBases>
+    <stuffCategories Inherit="False" /><useStuffTerrainAffordance>false</useStuffTerrainAffordance>
+    <costStuffCount>0</costStuffCount>
+    <costList><Steel>80</Steel></costList>
+    <researchPrerequisites><li>NW_Mechanical</li></researchPrerequisites>
+    <comps>
+      <li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>0</basePowerConsumption><alwaysDisplayAsUsingPower>true</alwaysDisplayAsUsingPower><showPowerNeededIfOff>false</showPowerNeededIfOff></li>
+      <li><compClass>Nightwatch.FortDevice</compClass></li>
+    </comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Console</defName><label>security console</label>
+    <description>Manage defense groups and issue remote commands on this map. Powered sensors continue to run their saved rules when the console goes dark.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Console</texPath></graphicData>
+    <uiIconPath>Nightwatch/Console</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>215</MaxHitPoints><WorkToBuild>3000</WorkToBuild><Flammability>0.3</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer>
+    <passability>Impassable</passability><fillPercent>0.55</fillPercent><tickerType>Normal</tickerType>
+    <costList><Steel>100</Steel><ComponentIndustrial>4</ComponentIndustrial></costList>
+    <researchPrerequisites><li>NW_Automation</li></researchPrerequisites>
+    <comps>
+      <li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>120</basePowerConsumption></li>
+      <li Class="CompProperties_Flickable"/>
+      <li><compClass>Nightwatch.FortDevice</compClass></li>
+    </comps>
+  </ThingDef>
+</Defs>

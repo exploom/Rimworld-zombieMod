@@ -1,0 +1,184 @@
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Palisade</defName><label>timber palisade</label>
+    <description>Closely set logs. Blocks light and movement and supports a roof.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Palisade</texPath></graphicData>
+    <uiIconPath>Nightwatch/Palisade</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>260</MaxHitPoints><WorkToBuild>1190</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>1</fillPercent><pathCost>0</pathCost><tickerType>Never</tickerType>
+    <holdsRoof>true</holdsRoof><blockWind>true</blockWind><blockLight>true</blockLight><building><isWall>true</isWall><isInert>true</isInert></building>
+    <costList><WoodLog>18</WoodLog></costList>
+    
+    
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Spikes</defName><label>wooden spikes</label>
+    <description>Breakaway stakes hurt passing zombies and wear out after repeated use.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Spikes</texPath></graphicData>
+    <uiIconPath>Nightwatch/Spikes</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>80</MaxHitPoints><WorkToBuild>470</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent><pathCost>40</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><WoodLog>24</WoodLog></costList>
+    
+    <comps><li><compClass>Nightwatch.Defense</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="DoorBase">
+    <defName>NW_Board</defName><label>barricaded door</label>
+    <description>A braced wooden door that buys defenders time at dawn.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Board</texPath></graphicData>
+    <uiIconPath>Nightwatch/Board</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>360</MaxHitPoints><WorkToBuild>1590</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <stuffCategories Inherit="False"><li>Woody</li></stuffCategories><costStuffCount>45</costStuffCount>
+    
+    
+    
+    
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Alarm</defName><label>tin can alarm</label>
+    <description>A noisy tripwire warns of the dead and wakes nearby sleepers.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Alarm</texPath></graphicData>
+    <uiIconPath>Nightwatch/Alarm</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>60</MaxHitPoints><WorkToBuild>390</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent><pathCost>8</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><WoodLog>4</WoodLog><Steel>10</Steel></costList>
+    
+    <comps><li><compClass>Nightwatch.Defense</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Flare</defName><label>fire trap</label>
+    <description>Ignites the first zombie to cross it. Fire can spread to nearby structures.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Flare</texPath></graphicData>
+    <uiIconPath>Nightwatch/Flare</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>50</MaxHitPoints><WorkToBuild>350</WorkToBuild><Flammability>0.85</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent><pathCost>6</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><WoodLog>12</WoodLog><Steel>12</Steel><Chemfuel>8</Chemfuel></costList>
+    
+    <comps><li><compClass>Nightwatch.Defense</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Wall</defName><label>reinforced wall</label>
+    <description>A heavy steel wall that blocks movement and supports a roof.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Wall</texPath></graphicData>
+    <uiIconPath>Nightwatch/Wall</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>850</MaxHitPoints><WorkToBuild>3550</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>1</fillPercent><pathCost>0</pathCost><tickerType>Never</tickerType>
+    <holdsRoof>true</holdsRoof><blockWind>true</blockWind><blockLight>true</blockLight><building><isWall>true</isWall><isInert>true</isInert></building>
+    <costList><Steel>32</Steel></costList>
+    <researchPrerequisites><li>Stonecutting</li></researchPrerequisites>
+    
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Wire</defName><label>barbed wire</label>
+    <description>Slows traffic and cuts zombies as they cross.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Wire</texPath></graphicData>
+    <uiIconPath>Nightwatch/Wire</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>130</MaxHitPoints><WorkToBuild>670</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent><pathCost>105</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><Steel>15</Steel></costList>
+    <researchPrerequisites><li>Smithing</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="DoorBase">
+    <defName>NW_Security</defName><label>steel security door</label>
+    <thingClass>Nightwatch.FortDoor</thingClass>
+    <comps><li><compClass>Nightwatch.FortDevice</compClass></li></comps>
+    <description>A thick manual security door for exposed entrances.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Security</texPath></graphicData>
+    <uiIconPath>Nightwatch/Security</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>675</MaxHitPoints><WorkToBuild>2850</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <stuffCategories Inherit="False"><li>Metallic</li></stuffCategories><costStuffCount>70</costStuffCount>
+    
+    
+    <researchPrerequisites><li>Smithing</li></researchPrerequisites>
+    
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Tower</defName><label>lookout tower</label>
+    <description>A colonist awake within four cells spots visible zombies up to 28 cells away. Provides cover.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Tower</texPath></graphicData>
+    <uiIconPath>Nightwatch/Tower</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>400</MaxHitPoints><WorkToBuild>1750</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>0.65</fillPercent><pathCost>0</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><WoodLog>80</WoodLog><Steel>30</Steel></costList>
+    <researchPrerequisites><li>Smithing</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Trench</defName><label>field trench</label>
+    <description>A lined depression that provides cover and slows movement.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Trench</texPath></graphicData>
+    <uiIconPath>Nightwatch/Trench</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>280</MaxHitPoints><WorkToBuild>1270</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Standable</passability><fillPercent>0.55</fillPercent><pathCost>38</pathCost><tickerType>Never</tickerType>
+    
+    <costList><WoodLog>12</WoodLog><Steel>5</Steel></costList>
+    <researchPrerequisites><li>Smithing</li></researchPrerequisites>
+    
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Fence</defName><label>electric fence</label>
+    <description>Blocks passage and shocks adjacent zombies while powered. Remains a barrier during outages.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Fence</texPath></graphicData>
+    <uiIconPath>Nightwatch/Fence</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>460</MaxHitPoints><WorkToBuild>1990</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>0.4</fillPercent><pathCost>0</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><Steel>42</Steel><ComponentIndustrial>2</ComponentIndustrial></costList>
+    <researchPrerequisites><li>MicroelectronicsBasics</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>60</basePowerConsumption></li><li Class="CompProperties_Flickable"/></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Piston</defName><label>automatic ram trap</label>
+    <description>A powered striker hits zombies that step onto the plate, then resets.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Piston</texPath></graphicData>
+    <uiIconPath>Nightwatch/Piston</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>250</MaxHitPoints><WorkToBuild>1150</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.12</fillPercent><pathCost>16</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><Steel>60</Steel><ComponentIndustrial>2</ComponentIndustrial></costList>
+    <researchPrerequisites><li>MicroelectronicsBasics</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>150</basePowerConsumption></li><li Class="CompProperties_Flickable"/></comps>
+  </ThingDef>
+  <ThingDef ParentName="DoorBase">
+    <defName>NW_Blast</defName><label>blast door</label>
+    <description>A motorized blast door that opens slowly during a blackout.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Blast</texPath></graphicData>
+    <uiIconPath>Nightwatch/Blast</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>1250</MaxHitPoints><WorkToBuild>5150</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <stuffCategories Inherit="False"><li>Metallic</li></stuffCategories><costStuffCount>140</costStuffCount>
+    
+    <costList><ComponentIndustrial>2</ComponentIndustrial></costList>
+    <researchPrerequisites><li>Autodoors</li></researchPrerequisites>
+    <comps><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>100</basePowerConsumption></li><li Class="CompProperties_Flickable"/></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Motion</defName><label>motion sensor</label>
+    <description>Detects zombies within 15 cells, even behind walls. A linked group can also detect other hostiles.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Motion</texPath></graphicData>
+    <uiIconPath>Nightwatch/Motion</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>180</MaxHitPoints><WorkToBuild>870</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>0.3</fillPercent><pathCost>0</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><Steel>30</Steel><ComponentIndustrial>2</ComponentIndustrial></costList>
+    <researchPrerequisites><li>MicroelectronicsBasics</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>85</basePowerConsumption></li><li Class="CompProperties_Flickable"/><li><compClass>Nightwatch.FortDevice</compClass></li></comps>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_UV</defName><label>UV floodlight</label>
+    <description>Exposes zombies within nine cells to artificial sunlight. Walls block the beam.</description>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/UV</texPath></graphicData>
+    <uiIconPath>Nightwatch/UV</uiIconPath><designationCategory>Security</designationCategory>
+    <statBases><MaxHitPoints>190</MaxHitPoints><WorkToBuild>910</WorkToBuild><Flammability>0.12</Flammability></statBases>
+    <thingClass>Building</thingClass><rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer><passability>Impassable</passability><fillPercent>0.3</fillPercent><pathCost>0</pathCost><tickerType>Normal</tickerType>
+    
+    <costList><Steel>60</Steel><ComponentIndustrial>2</ComponentIndustrial></costList>
+    <researchPrerequisites><li>MicroelectronicsBasics</li></researchPrerequisites>
+    <comps><li><compClass>Nightwatch.Defense</compClass></li><li Class="CompProperties_Power"><compClass>CompPowerTrader</compClass><basePowerConsumption>360</basePowerConsumption></li><li Class="CompProperties_Glower"><glowRadius>9</glowRadius><glowColor>(109,105,220,0)</glowColor></li><li Class="CompProperties_Flickable"/><li><compClass>Nightwatch.FortDevice</compClass></li></comps>
+  </ThingDef>
+</Defs>

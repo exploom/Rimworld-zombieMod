@@ -1,0 +1,82 @@
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods><li>Combat Extended</li></mods>
+    <match Class="PatchOperationSequence"><operations>
+      <li Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="NW_Chitin"]</xpath>
+        <value><modExtensions Inherit="False"><li Class="CombatExtended.RacePropertiesExtensionCE"><bodyShape>QuadrupedLow</bodyShape></li></modExtensions></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Shell"]/tools</xpath>
+        <value><tools Inherit="False"><li Class="CombatExtended.ToolCE"><label>beak</label><capacities><li>Bite</li></capacities>
+          <power>4</power><cooldownTime>2</cooldownTime><linkedBodyPartsGroup>TurtleBeakAttackTool</linkedBodyPartsGroup>
+          <armorPenetrationSharp>0.2</armorPenetrationSharp><armorPenetrationBlunt>0.9</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+      <li Class="PatchOperationAddModExtension">
+        <xpath>Defs/ThingDef[defName="NW_Risen"]</xpath>
+        <value><li Class="CombatExtended.RacePropertiesExtensionCE"><bodyShape>Humanoid</bodyShape></li></value>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="NW_Feral"]</xpath>
+        <value><modExtensions Inherit="False"><li Class="CombatExtended.RacePropertiesExtensionCE"><bodyShape>Quadruped</bodyShape></li></modExtensions></value>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="NW_Serpent"]</xpath>
+        <value><modExtensions Inherit="False"><li Class="CombatExtended.RacePropertiesExtensionCE"><bodyShape>Serpentine</bodyShape></li></modExtensions></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Serpent"]/tools</xpath>
+        <value><tools Inherit="False"><li Class="CombatExtended.ToolCE"><label>venom fangs</label><capacities><li>ToxicBite</li></capacities>
+          <power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup>
+          <armorPenetrationSharp>0.16</armorPenetrationSharp><armorPenetrationBlunt>0.7</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Chitin"]/tools</xpath>
+        <value><tools Inherit="False"><li Class="CombatExtended.ToolCE"><label>mandibles</label><capacities><li>Bite</li></capacities>
+          <power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Mouth</linkedBodyPartsGroup>
+          <armorPenetrationSharp>0.16</armorPenetrationSharp><armorPenetrationBlunt>0.7</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+      <li Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="NW_Fowl"]</xpath>
+        <value><modExtensions Inherit="False"><li Class="CombatExtended.RacePropertiesExtensionCE"><bodyShape>Birdlike</bodyShape></li></modExtensions></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Fowl"]/tools</xpath>
+        <value><tools Inherit="False"><li Class="CombatExtended.ToolCE"><label>beak</label><capacities><li>Bite</li></capacities>
+          <power>3</power><cooldownTime>1.8</cooldownTime><linkedBodyPartsGroup>Beak</linkedBodyPartsGroup>
+          <armorPenetrationSharp>0.16</armorPenetrationSharp><armorPenetrationBlunt>0.7</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Risen"]/tools</xpath>
+        <value><tools><li Class="CombatExtended.ToolCE"><label>teeth</label><capacities><li>Bite</li></capacities>
+          <power>5.5</power><cooldownTime>2.15</cooldownTime><linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup>
+          <armorPenetrationSharp>0.28</armorPenetrationSharp><armorPenetrationBlunt>1.2</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+      <li Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="NW_Returned"]/tools</xpath>
+        <value><tools><li Class="CombatExtended.ToolCE"><label>body slam</label><capacities><li>Blunt</li></capacities>
+          <power>4</power><cooldownTime>2.5</cooldownTime><armorPenetrationBlunt>0.6</armorPenetrationBlunt>
+        </li></tools></value>
+      </li>
+    </operations></match>
+  </Operation>
+  <Operation Class="PatchOperationFindMod">
+    <mods><li>Vanilla Furniture Expanded - Architect</li></mods>
+    <match Class="PatchOperationSequence"><operations>
+      <li Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="NW_Wall"]/label</xpath><value><label>nightwatch reinforced wall</label></value></li>
+      <li Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="NW_Security"]/label</xpath><value><label>nightwatch security door</label></value></li>
+    </operations></match>
+  </Operation>
+  <Operation Class="PatchOperationFindMod">
+    <mods><li>Vanilla Furniture Expanded - Security</li></mods>
+    <match Class="PatchOperationSequence"><operations>
+      <li Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="NW_Wire"]/label</xpath><value><label>nightwatch snag wire</label></value></li>
+      <li Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="NW_Trench"]/label</xpath><value><label>nightwatch field trench</label></value></li>
+    </operations></match>
+  </Operation>
+</Patch>

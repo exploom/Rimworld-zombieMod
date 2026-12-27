@@ -1,0 +1,69 @@
+<Defs>
+  <DutyDef><defName>NW_Lurking</defName><threatDisabled>true</threatDisabled><thinkNode Class="ThinkNode_Priority"/></DutyDef>
+  <ThinkTreeDef><defName>NW_Hunt</defName><thinkRoot Class="ThinkNode_Priority"><subNodes><li Class="Nightwatch.Hunt"/></subNodes></thinkRoot></ThinkTreeDef>
+  <ThingDef ParentName="BasePawn" Name="NW_RisenBase">
+    <defName>NW_Risen</defName><label>risen dead</label>
+    <description>Something human, once. Sunlight eats away at it. Under a roof it waits for a sound.</description>
+    <statBases><MoveSpeed>2.65</MoveSpeed><MarketValue>0</MarketValue><ComfyTemperatureMin>-110</ComfyTemperatureMin><ComfyTemperatureMax>100</ComfyTemperatureMax><Wildness>1</Wildness><MeatAmount>0</MeatAmount><LeatherAmount>0</LeatherAmount><ToxicResistance>1</ToxicResistance><MeleeHitChance>0.85</MeleeHitChance></statBases>
+    <tools><li><label>teeth</label><capacities><li>Bite</li></capacities><power>5.5</power><cooldownTime>2.15</cooldownTime><linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup></li></tools>
+    <race>
+      <body>Human</body><renderTree>Animal</renderTree><thinkTreeMain>NW_Hunt</thinkTreeMain>
+      <intelligence>Animal</intelligence><trainability>None</trainability><hasGenders>false</hasGenders>
+      <baseBodySize>1</baseBodySize><baseHealthScale>0.75</baseHealthScale><foodType>None</foodType><baseHungerRate>0</baseHungerRate>
+      <lifeExpectancy>100</lifeExpectancy><lifeStageAges><li><def>AnimalAdult</def><minAge>0</minAge></li></lifeStageAges>
+      <bloodDef>Filth_Blood</bloodDef><bloodSmearDef>Filth_BloodSmear</bloodSmearDef>
+      <soundMeleeHitPawn>Pawn_Melee_SmallScratch_HitPawn</soundMeleeHitPawn><soundMeleeHitBuilding>Pawn_Melee_SmallScratch_HitBuilding</soundMeleeHitBuilding><soundMeleeMiss>Pawn_Melee_SmallScratch_Miss</soundMeleeMiss>
+    </race>
+  </ThingDef>
+  <ThingDef ParentName="NW_RisenBase">
+    <defName>NW_Returned</defName><label>reanimated dead</label>
+    <race><body>NW_ReturnedBody</body><baseHealthScale>1</baseHealthScale></race>
+    <tools><li><label>body slam</label><capacities><li>Blunt</li></capacities><power>4</power><cooldownTime>2.5</cooldownTime></li></tools>
+  </ThingDef>
+  <BodyPartDef>
+    <defName>NW_Reanimation</defName><label>reanimation</label>
+    <conceptual>true</conceptual><hitPoints>10</hitPoints>
+    <tags>
+      <li>ConsciousnessSource</li><li>BreathingPathway</li><li>BreathingSource</li><li>BreathingSourceCage</li>
+      <li>BloodPumpingSource</li><li>BloodFiltrationKidney</li><li>BloodFiltrationLiver</li><li>MetabolismSource</li>
+    </tags>
+  </BodyPartDef>
+  <PawnKindDef ParentName="AnimalKindBase" Name="NW_RisenKind">
+    <defName>NW_Risen</defName><label>risen dead</label><race>NW_Risen</race><combatPower>43</combatPower><ecoSystemWeight>0</ecoSystemWeight><canOpenDoors>false</canOpenDoors>
+    <lifeStages><li><bodyGraphicData><texPath>Nightwatch/Risen</texPath><drawSize>1.46</drawSize></bodyGraphicData><dessicatedBodyGraphicData><texPath>Nightwatch/Risen</texPath><drawSize>1.46</drawSize></dessicatedBodyGraphicData></li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Returned</defName><race>NW_Returned</race>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Headless</defName><label>headless dead</label><race>NW_Returned</race>
+    <lifeStages Inherit="False"><li><bodyGraphicData><texPath>Nightwatch/Headless</texPath><drawSize>1.46</drawSize></bodyGraphicData><dessicatedBodyGraphicData><texPath>Nightwatch/Headless</texPath><drawSize>1.46</drawSize></dessicatedBodyGraphicData></li></lifeStages>
+  </PawnKindDef>
+  <HediffDef>
+    <defName>NW_Frail</defName><label>decaying flesh</label>
+    <description>Damaged tissue gives way easily under attack.</description>
+    <isBad>false</isBad><initialSeverity>1</initialSeverity>
+    <stages><li><multiplyStatChangesBySeverity>true</multiplyStatChangesBySeverity>
+      <statFactors><IncomingDamageFactor>2</IncomingDamageFactor></statFactors>
+    </li></stages>
+  </HediffDef>
+  <HediffDef>
+    <defName>NW_Dead</defName><label>reanimated</label>
+    <description>The dead hunt after dark. Some shamble, others move quickly. Direct sunlight burns even their remains.</description>
+    <hediffClass>Nightwatch.Risen</hediffClass><initialSeverity>1</initialSeverity><isBad>false</isBad>
+    <stages><li Class="Nightwatch.RisenStage">
+      <painFactor>0</painFactor>
+      <statFactorsBySeverity><li>
+        <stat>MoveSpeed</stat>
+        <valueBySeverity><points><li>(0.7, 0.7)</li><li>(1.3, 1.3)</li></points></valueBySeverity>
+      </li></statFactorsBySeverity>
+    </li></stages>
+  </HediffDef>
+  <HediffDef><defName>NW_Fever</defName><label>gray fever</label><description>Zombie infection. Medicine buys time. An infected limb can be removed within six hours. Only dawn serum cures advanced disease.</description>
+    <hediffClass>Nightwatch.Fever</hediffClass><initialSeverity>0.001</initialSeverity><maxSeverity>1</maxSeverity><tendable>true</tendable>
+    <comps><li Class="HediffCompProperties_TendDuration"><baseTendDurationHours>12</baseTendDurationHours></li></comps>
+    <stages><li><label>incubating</label><painOffset>0.03</painOffset></li><li><label>feverish</label><minSeverity>0.125</minSeverity><painOffset>0.1</painOffset></li>
+    <li><label>shaking</label><minSeverity>0.4</minSeverity><capMods><li><capacity>Moving</capacity><offset>-0.25</offset></li></capMods></li>
+    <li><label>critical</label><minSeverity>0.75</minSeverity><capMods><li><capacity>Consciousness</capacity><setMax>0.5</setMax></li></capMods></li></stages>
+  </HediffDef>
+</Defs>

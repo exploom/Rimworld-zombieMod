@@ -1,0 +1,12 @@
+<Defs>
+  <ThingDef ParentName="DrugPillBase">
+    <defName>NW_Serum</defName><label>dawn serum</label>
+    <description>A single sealed dose recovered from a field clinic. Administer it to a living patient to arrest gray fever at any stage. It cannot reverse injuries or revive the dead.</description>
+    <graphicData><texPath>Nightwatch/Serum</texPath><graphicClass>Graphic_Single</graphicClass></graphicData>
+    <statBases><MarketValue>1350</MarketValue><Mass>0.1</Mass></statBases>
+    <stackLimit>5</stackLimit><rotatable>false</rotatable><techLevel>Spacer</techLevel>
+    <tradeTags Inherit="False"><li>NW_Clinical</li></tradeTags>
+    <ingestible><drugCategory>Medical</drugCategory><outcomeDoers><li Class="Nightwatch.Cure"/></outcomeDoers></ingestible>
+    <comps><li Class="CompProperties_Drug"><listOrder>1600</listOrder></li></comps>
+  </ThingDef>
+</Defs>

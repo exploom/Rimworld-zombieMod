@@ -1,0 +1,24 @@
+<Defs>
+  <IncidentDef ParentName="GiveQuestBase">
+    <defName>NW_Radio</defName><workerClass>Nightwatch.RadioOffer</workerClass>
+    <label>radio lead</label><letterLabel>Quest available</letterLabel><baseChance>0</baseChance>
+  </IncidentDef>
+  <StorytellerDef ParentName="BaseStoryteller">
+    <defName>NW_Mara</defName><label>Mara Nightwatch</label>
+    <description>Mara keeps a radio on every night. For two nights you hear only static. By the seventh, the dead are at your door. Search the ruins for serum and look for movement under every roof. The night after a horde, only the survivors roam.</description>
+    <portraitLarge>Nightwatch/MaraLarge</portraitLarge>
+    <portraitTiny>Nightwatch/MaraTiny</portraitTiny>
+    <listOrder>36</listOrder>
+    <comps>
+      <li Class="StorytellerCompProperties_CategoryMTB"><category>Misc</category><allowedTargetTags><li>Map_PlayerHome</li></allowedTargetTags><mtbDays>5</mtbDays></li>
+      <li Class="StorytellerCompProperties_CategoryMTB"><category>ThreatSmall</category><allowedTargetTags><li>Map_PlayerHome</li></allowedTargetTags><mtbDays>10</mtbDays><minDaysPassed>5</minDaysPassed></li>
+      <li Class="StorytellerCompProperties_Disease"><category>DiseaseHuman</category><minDaysPassed>6</minDaysPassed></li>
+      <li Class="StorytellerCompProperties_Disease"><category>DiseaseAnimal</category><minDaysPassed>6</minDaysPassed></li>
+      <li Class="StorytellerCompProperties_ShipChunkDrop"/>
+      <li Class="StorytellerCompProperties_FactionInteraction"><incident>TraderCaravanArrival</incident><baseIncidentsPerYear>7</baseIncidentsPerYear><minSpacingDays>4</minSpacingDays><allowedTargetTags><li>Map_PlayerHome</li></allowedTargetTags></li>
+      <li Class="StorytellerCompProperties_FactionInteraction"><incident>VisitorGroup</incident><baseIncidentsPerYear>5</baseIncidentsPerYear><minSpacingDays>4</minSpacingDays><allowedTargetTags><li>Map_PlayerHome</li></allowedTargetTags></li>
+      <li Class="StorytellerCompProperties_CategoryIndividualMTBByBiome"><category>Misc</category><allowedTargetTags><li>Caravan</li><li>Map_TempIncident</li></allowedTargetTags></li>
+      <li Class="Nightwatch.RadioProperties"><category>GiveQuest</category><allowedTargetTags><li>World</li></allowedTargetTags><onDays>10</onDays><numIncidentsRange>1</numIncidentsRange><minSpacingDays>4</minSpacingDays></li>
+    </comps>
+  </StorytellerDef>
+</Defs>
