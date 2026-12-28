@@ -5,7 +5,69 @@ namespace Nightwatch;
 public partial class WatchGame
 {
     readonly Stopwatch elapsed = new();
-    int phase, week, sizeAtDusk, closestApproach;
+    int phase, week, closestApproach;
+    readonly List<Thing> perimeter = new();
+
+    void BuildProbeShelter(Map map)
+    {
+        // Fixed test perimeter. Never replace defenses or reset injuries between waves.
+        foreach(var c in CellRect.CenteredOn(map.Center,5))
+        {
+            map.roofGrid.SetRoof(c,null);
+            c.GetEdifice(map)?.Destroy();
+            if(!c.Standable(map)) map.terrainGrid.SetTerrain(c,TerrainDefOf.Concrete);
+        }
+        int offset=0;
+        foreach(var p in map.mapPawns.FreeColonistsSpawned.ToArray())
+        {
+            p.Position=map.Center+IntVec3.East*offset++;
+            p.Notify_Teleported();
+        }
+        foreach(var (radius,kind) in new[]{(6,"Wall"),(7,"Retractable"),(8,"Wire")})
+        {
+            foreach(var c in CellRect.CenteredOn(map.Center,radius).EdgeCells)
+            {
+                c.GetEdifice(map)?.Destroy();
+                if(!c.Standable(map)) map.terrainGrid.SetTerrain(c,TerrainDefOf.Concrete);
+                var defense=ThingMaker.MakeThing(NW.Def<ThingDef>(kind));
+                defense.SetFaction(Faction.OfPlayer);
+                GenSpawn.Spawn(defense,c,map);
+                if(kind=="Retractable") Require(defense.TryGetComp<FortDevice>().Perform(FortOrder.Raise),"raise perimeter");
+                perimeter.Add(defense);
+            }
+        }
+        // Provision the sealed shelter once. Let defenders eat and sleep normally.
+        foreach(var c in CellRect.CenteredOn(map.Center,5))
+            map.roofGrid.SetRoof(c,RoofDefOf.RoofConstructed);
+        for(int i=0;i<3;i++)
+        {
+            var bed=ThingMaker.MakeThing(ThingDefOf.Bed,ThingDefOf.WoodLog);
+            bed.SetFaction(Faction.OfPlayer);
+            GenSpawn.Spawn(bed,map.Center+new IntVec3(2*i-2,0,3),map);
+            var meals=ThingMaker.MakeThing(ThingDefOf.MealSurvivalPack);
+            meals.stackCount=5;
+            GenPlace.TryPlaceThing(meals,map.Center+new IntVec3(2*i-2,0,-3),map,ThingPlaceMode.Near);
+        }
+        map.regionAndRoomUpdater.TryRebuildDirtyRegionsAndRooms();
+        Require(map.mapPawns.FreeColonistsSpawned.All(p=>p.GetRoom()!=null),"invalid shelter");
+        var attacker=NW.Spawn(map,map.Center+IntVec3.East*3,assault:true);
+        attacker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.AttackMelee,perimeter[0]));
+        var jaw=attacker.RaceProps.body.AllParts.Single(p=>p.def.defName=="Jaw");
+        attacker.health.AddHediff(HediffDefOf.MissingBodyPart,jaw);
+        NW.State(attacker).Notify_PawnPostApplyDamage(new DamageInfo(DamageDefOf.Cut,10),10);
+        var wait=new Hunt().TryIssueJobPackage(attacker,default).Job;
+        Require(attacker.CurJobDef!=JobDefOf.AttackMelee && wait.def==NW.Def<JobDef>("QuietWait"),"jawless attack");
+        attacker.jobs.StartJob(wait);
+        Require(attacker.jobs.curDriver is QuietWait,"jawless auto-attack");
+        for(int tick=0;tick<120;tick++)
+        {
+            Find.TickManager.DoSingleTick();
+            Require(attacker.jobs.curDriver is not JobDriver_Wait,"auto-attack during idle transition");
+        }
+        attacker.Destroy();
+        Note("Loss of the last melee attack interrupted the breach job");
+        Note($"Prepared {perimeter.Count} defenses around the colonists");
+    }
 
     static void AtHour(Map map,int hour)
     {
@@ -64,14 +126,18 @@ public partial class WatchGame
     void WeeksProbe(Map map,int n)
     {
         var watch=map.GetComponent<WatchMap>();
-        Find.TickManager.CurTimeSpeed=TimeSpeed.Ultrafast;
-        Require(n<400000,"campaign timeout");
+        // Run bounded batches so the headless frame rate and combat slowdown
+        // don't determine how much of each attack the test observes.
+        Find.TickManager.CurTimeSpeed=TimeSpeed.Paused;
+        bool full=GenCommandLine.CommandLineArgPassed("nw-full");
+        Require(n<11000,"campaign timeout");
         if(n==0)
         {
             Find.Storyteller.def=NW.Def<StorytellerDef>("Mara");
             Find.Storyteller.Notify_DefChanged();
             settings.limit=100;
             settings.mutantPercent=3;
+            if(full) BuildProbeShelter(map);
             Note($"Campaign start: {map.mapPawns.FreeColonistsSpawnedCount} colonists, threat {Find.Storyteller.difficulty.threatScale}");
         }
         if(phase==0)
@@ -84,7 +150,7 @@ public partial class WatchGame
             int survivors=watch.Count;
             AtHour(map,20);
             watch.MapComponentTick();
-            sizeAtDusk=watch.Count+watch.ProbePending;
+            int sizeAtDusk=watch.Count+watch.ProbePending;
             Require(watch.night==target && sizeAtDusk>survivors && sizeAtDusk<=settings.limit,"horde scheduling");
             Note($"Night {target}: {survivors} survivors + {sizeAtDusk-survivors} incoming, wealth {map.PlayerWealthForStoryteller:F0}, entry {watch.ProbeEntry}");
             initialTime=NW.Now;
@@ -92,15 +158,21 @@ public partial class WatchGame
             phase=1;
             return;
         }
+        for(int tick=0;tick<10;tick++) Find.TickManager.DoSingleTick();
         if(phase==1)
         {
-            if(n%10==0)
-                foreach(var pawn in map.mapPawns.AllPawnsSpawned)
-                    if(NW.Undead(pawn)) closestApproach=Math.Min(closestApproach,pawn.Position.DistanceToSquared(map.Center));
-            if(NW.Now-initialTime<3600) return;
+            foreach(var pawn in map.mapPawns.AllPawnsSpawned)
+                if(NW.Undead(pawn)) closestApproach=Math.Min(closestApproach,pawn.Position.DistanceToSquared(map.Center));
+            if(NW.Now-initialTime<(full?25000:3600)) return;
             Require(watch.ProbePending==0,"undelivered horde");
             Note($"Night {watch.night} after {NW.Now-initialTime} ticks: {watch.Count} risen, closest to center {Math.Sqrt(closestApproach):F1} cells, " +
                 $"{map.mapPawns.FreeColonistsSpawnedCount} colonists, {map.mapPawns.FreeColonistsSpawned.Count(p=>p.Downed)} downed");
+            if(full)
+            {
+                Note($"Perimeter: {perimeter.Count(t=>t.Destroyed)} destroyed, {perimeter.Count(t=>!t.Destroyed && t.HitPoints<t.MaxHitPoints)} damaged");
+                foreach(var p in map.mapPawns.FreeColonistsSpawned.Where(p=>p.Downed))
+                    Note($"Downed {p.LabelShort}: "+string.Join(", ",p.health.hediffSet.hediffs.Select(h=>h.def.defName)));
+            }
             AtHour(map,12);
             watch.MapComponentTick();
             initialTime=NW.Now;

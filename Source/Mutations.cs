@@ -28,7 +28,7 @@ public partial class Risen
     void Scream(WatchMap watch)
     {
         if (NW.Now<nextScream) return;
-        foreach (var human in pawn.Map.mapPawns.AllPawnsSpawned)
+        foreach (var human in watch.Targets(false))
         {
             if (!human.RaceProps.Humanlike || human.Downed || !human.Position.InHorDistOf(pawn.Position,14) ||
                 !GenSight.LineOfSight(pawn.Position,human.Position,pawn.Map)) continue;

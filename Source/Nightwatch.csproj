@@ -3,6 +3,8 @@
   <TargetFramework>net10.0</TargetFramework>
   <RimWorldDir Condition="'$(RimWorldDir)'==''">C:\Program Files (x86)\Steam\steamapps\common\RimWorld</RimWorldDir>
   <OutputPath>../Nightwatch/1.7/Assemblies/</OutputPath>
+  <OutputPath Condition="$(DefineConstants.Contains('NW_TEST'))">../.work/probe-build/</OutputPath>
+  <IntermediateOutputPath Condition="$(DefineConstants.Contains('NW_TEST'))">obj/probe/</IntermediateOutputPath>
   <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   <GenerateDependencyFile>false</GenerateDependencyFile>
   <DebugType>none</DebugType>

@@ -40,10 +40,10 @@ public sealed class DefenseGroup : IExposable
     public int id;
     public GateMode mode;
     public bool hostiles;
-    // Preserve the last response during a brownout. A pending confirmation
-    // is only valid after a fresh scan of the current threat.
+    public bool siren;
+    // Confirmations apply to individual open shutters, never to future links.
     public bool alarm, lockdown;
-    internal bool confirmed, signal, awaitingShutter;
+    internal bool signal, awaitingShutter;
     internal int openOrders, unpoweredOrders;
     int nextNotice;
     public string ModeLabel => mode == GateMode.Confirm ? "Confirm closure" : mode.ToString();
@@ -51,7 +51,7 @@ public sealed class DefenseGroup : IExposable
     public string Status => openOrders > 0 ? (unpoweredOrders > 0 ? "Open • no power" : "Closure blocked") :
         lockdown ? "Lockdown" : !signal ? "No signal" :
         !alarm ? "Clear" : Pending ? "Confirm closure" : "Contact";
-    public bool Pending => awaitingShutter && signal && alarm && mode == GateMode.Confirm && !confirmed && !lockdown;
+    public bool Pending => awaitingShutter && signal && alarm && mode == GateMode.Confirm && !lockdown;
 
     public void ExposeData()
     {
@@ -59,6 +59,7 @@ public sealed class DefenseGroup : IExposable
         Scribe_Values.Look(ref name,"name");
         Scribe_Values.Look(ref mode,"mode",GateMode.Confirm);
         Scribe_Values.Look(ref hostiles,"hostiles");
+        Scribe_Values.Look(ref siren,"nwSiren");
         Scribe_Values.Look(ref alarm,"alarm");
         Scribe_Values.Look(ref lockdown,"lockdown");
     }
@@ -75,15 +76,23 @@ public sealed class DefenseGroup : IExposable
             // Ending a lockdown is an explicit reset, even during a sensor outage.
             // A live contact can still reactivate the group in the scan below.
             alarm = false;
-            confirmed = false;
             foreach (var d in Members(watch))
                 if (d.Light || d.Spikes) d.restorePending = true;
         }
         Scan(watch);
     }
 
+    internal void Confirm(WatchMap watch)
+    {
+        Scan(watch);
+        if (!Pending) return;
+        foreach (var d in Members(watch))
+            if (d.Shutter && d.Door.Open && !d.held) d.closeOrdered = true;
+        Scan(watch);
+    }
+
     internal bool NeedsClosure(FortDevice d) => d.Shutter && d.Door.Open && !d.held &&
-        (lockdown || (signal && alarm && mode != GateMode.Manual));
+        (lockdown || d.closeOrdered || (signal && alarm && mode == GateMode.Automatic));
 
     public void Scan(WatchMap watch)
     {
@@ -100,8 +109,8 @@ public sealed class DefenseGroup : IExposable
         }
 
         signal = target != null || (sensor && !missing);
-        if (target == null) confirmed = false;
-        awaitingShutter = target != null && links.Any(d => d.Shutter && d.Door.Open && !d.held);
+        awaitingShutter = target != null && links.Any(d => d.Shutter && d.Door.Open && !d.held && !d.closeOrdered);
+        if (target!=null && !alarm && siren) watch.SoundSiren(true);
         if (signal || !sensor) alarm = target != null;
         if (target != null && NW.Now >= nextNotice)
         {
@@ -117,11 +126,12 @@ public sealed class DefenseGroup : IExposable
             if (d.Sensor) continue;
             if (d.Shutter)
             {
-                if (!NeedsClosure(d) || Pending) continue;
+                if (mode != GateMode.Confirm || d.held || !d.Door.Open) d.closeOrdered = false;
+                if (!NeedsClosure(d)) continue;
                 if (d.Powered)
                 {
                     var response = lockdown ? GateMode.Automatic : mode;
-                    if (Rules.AutoClose(response,confirmed,d.held,d.Door.BlockedOpenMomentary)) d.Close();
+                    if (Rules.AutoClose(response,d.closeOrdered,d.held,d.Door.BlockedOpenMomentary)) d.Close();
                     else d.NotifyBlocked();
                 }
                 if (!d.Door.Open) continue;
@@ -200,7 +210,7 @@ public class FortTrap : Building
 public partial class FortDevice : ThingComp, IThingGlower
 {
     internal const int SensorRange = 15;
-    internal bool motor, braced, braceFitted, held, active, manualOn, restorePending;
+    internal bool motor, braced, braceFitted, held, active, manualOn, restorePending, closeOrdered;
     internal int groupId;
     int cooldown;
     bool blocked;
@@ -228,6 +238,7 @@ public partial class FortDevice : ThingComp, IThingGlower
         Scribe_Values.Look(ref active,"nwActive");
         Scribe_Values.Look(ref manualOn,"nwManual");
         Scribe_Values.Look(ref restorePending,"nwRestorePending");
+        Scribe_Values.Look(ref closeOrdered,"nwCloseOrdered");
         Scribe_Values.Look(ref motor,"nwMotor");
         Scribe_Values.Look(ref braced,"nwBraced");
         Scribe_Values.Look(ref braceFitted,"nwBraceFitted");
@@ -256,6 +267,7 @@ public partial class FortDevice : ThingComp, IThingGlower
     {
         map.GetComponent<WatchMap>().fort.Remove(this);
         groupId = 0;
+        closeOrdered = false;
     }
 
     public override void PostPreApplyDamage(ref DamageInfo dinfo, out bool absorbed)
@@ -264,11 +276,12 @@ public partial class FortDevice : ThingComp, IThingGlower
         if (braced && dinfo.Amount > 0) dinfo.SetAmount(dinfo.Amount * .6f);
     }
 
-    internal void Link(DefenseGroup group)
+    internal void Link(DefenseGroup group, bool disbanding = false)
     {
         if (groupId == (group?.id ?? 0)) return;
         var previous = Group;
         groupId = group?.id ?? 0;
+        closeOrdered = false;
         // A temporary alarm is never a new manual order.
         if (Light) { active = manualOn; RefreshLight(); }
         if (Spikes)
@@ -276,7 +289,7 @@ public partial class FortDevice : ThingComp, IThingGlower
             restorePending = !Powered;
             if (Powered) SetActive(manualOn);
         }
-        previous?.Scan(Watch);
+        if (!disbanding) previous?.Scan(Watch);
         group?.Scan(Watch);
     }
 
@@ -295,7 +308,7 @@ public partial class FortDevice : ThingComp, IThingGlower
 
     internal Pawn Contact(bool allHostiles)
     {
-        foreach (var p in parent.Map.mapPawns.AllPawnsSpawned)
+        foreach (var p in allHostiles ? parent.Map.mapPawns.AllPawnsSpawned : Watch.Zombies)
             if (!p.Downed && !p.Dead && parent.Position.InHorDistOf(p.Position,SensorRange) &&
                 Rules.Detects(allHostiles,NW.Undead(p),allHostiles && p.HostileTo(Faction.OfPlayer)))
                 return p;
@@ -304,6 +317,7 @@ public partial class FortDevice : ThingComp, IThingGlower
 
     internal void Open(bool hold)
     {
+        closeOrdered = false;
         held = hold;
         blocked = false;
         Door.OpenGate();
@@ -312,7 +326,7 @@ public partial class FortDevice : ThingComp, IThingGlower
     internal bool Close()
     {
         if (held) return false;
-        if (Door.Seal()) { blocked = false; return true; }
+        if (Door.Seal()) { blocked = closeOrdered = false; return true; }
         NotifyBlocked();
         return false;
     }

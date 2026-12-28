@@ -249,6 +249,7 @@ public partial class WatchGame
         {
             int n=step++;
             var map=Find.AnyPlayerHomeMap;
+            if(GenCommandLine.CommandLineArgPassed("nw-ops")) {OperationsProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-load")) {LoadProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-weeks")) {WeeksProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-fort")) {FortressProbe(map,n); return;}

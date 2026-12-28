@@ -29,7 +29,7 @@ public class Defense : ThingComp
         {
             if (!tower && parent.GetComp<FortDevice>().Group != null) return;
             if (tower && !map.mapPawns.FreeColonistsSpawned.Any(p=>p.Position.InHorDistOf(pos,4) && p.Awake() && !p.Downed)) return;
-            var seen=map.mapPawns.AllPawnsSpawned.FirstOrDefault(p=>NW.Undead(p) && !p.Downed &&
+            var seen=map.GetComponent<WatchMap>().Zombies.FirstOrDefault(p=>!p.Downed &&
                 pos.InHorDistOf(p.Position,tower?28:FortDevice.SensorRange) && (!tower || GenSight.LineOfSight(pos,p.Position,map,true)));
             if(seen!=null) Alarm(seen);
             else ready=NW.Now+90;

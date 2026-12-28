@@ -20,7 +20,19 @@ The storyteller selector uses `MaraLarge.png` for the 580 × 620 panel and `Mara
 
 ## Developer-only game probes
 
+The siren is included in the mod. Run `node Source/Siren.cjs` from the project root to regenerate the two-second WAV file.
+
+Use `-nw-ops` for the construction reset, evacuation, blocked wave, difficulty, breach and report tests. Add `-nw-display` without `-Headless` to capture the Watch panel with a human and animal infection after a mid-horde reload.
+
+Use `-nw-load` for a simulation benchmark. It spawns 300 attackers, reanimates 60 infected cows and exposes another 30 cows. It warms up for 180 ticks and reports wall time, tick rate, RimWorld's moving mean tick time and live infections over at least 900 more ticks. Combat slowdown affects wall time.
+
+Use `-nw-weeks` for accelerated horde nights 7, 14 and 21 in one colony. Each attack runs for 3,600 ticks followed by 1,600 ticks of midday sun and a recovery check. Add `-nw-full` for a prepared perimeter and 25,000 ticks per attack. Both variants skip intervening nights and carry survivors and damage forward.
+
+For graphical checks, use `-nw-fort -nw-display` without `-Headless`. It pauses after reload and captures the console and overlay in the disposable profile's Screenshots folder. Run the same checks with Harmony and Combat Extended loaded before Nightwatch for compatibility testing.
+
 Use `-nw-fort` with the disposable quicktest setup below. The test runs actual colonist jobs and uses a charged battery to measure the draw of a linked entrance. It simulates outages, saves to FortressTest, then reloads and checks group and shutter state. Add `-nw-reverse` for the other research order or `-nw-siege` for 100 undead after reload. A separate `-nw-fort -nw-old` run expects an older disposable Nightwatch test save named OldGate.rws with a steel security door. It checks legacy defaults and refits that door.
+
+Run `-nw-fort -nw-queued` separately to save a blocked shutter with a confirmed order and unpowered spikes with a deferred reset. After reload the test clears the doorway, restores motor power and checks that both orders finish.
 
 Use `-nw-injuries` to test resisted and successful bites, including lethal hits, and reload injured animal zombies. The animal probe also compares each active species' body parts with its zombie anatomy. The XML patch in `Source/Remains.cs` creates body variants from the loaded game definitions.
 
@@ -30,6 +42,8 @@ Use `-nw-animals` to test the loaded official animal races, six infected corpses
 
 Use `-nw-mutants` for the mutation, infection, serum, delayed blast and reload checks. A separate `-nw-herd` run uses an enclosed pen to test autonomous bites, advances fever and reanimation timers, then introduces fresh livestock after the original hunter is removed. Both use the test build and isolated profile described below.
 
-`Source/Probe.cs` is guarded by `NW_TEST`. A developer build with `dotnet build Source -c Release -p:DefineConstants=NW_TEST` replaces the working DLL. Use a disposable game profile under a directory named `.work` with only Core and Nightwatch enabled. The harness requires both `-quicktest` and `-nw-verify` and a save path containing `.work`. Use the game's `-savedatafolder` argument to isolate the profile. It creates test pawns, changes time, can save to NightwatchProbe and shuts down the game. Never point it at a real colony.
+The probes are guarded by `NW_TEST`. Run `dotnet build Source -c Release -p:DefineConstants=NW_TEST` to write `.work/probe-build/Nightwatch.dll`. The installed assembly stays unchanged. Copy the mod into a disposable installation and replace only that copy's `1.7/Assemblies/Nightwatch.dll` with the probe DLL. If both copies share one Mods folder, give the disposable copy a distinct package ID in About.xml and enable only that copy alongside Core in the test profile.
+
+Use the game's `-savedatafolder` argument to isolate the profile under `.work`. The harness requires both `-quicktest` and `-nw-verify` and a save path containing `.work`. It creates test pawns, changes time, writes disposable saves and shuts down the game. Never point it at a real colony.
 
 Use `-Headless -NoCrashDialog` with those flags. Add `-nw-cycle` to step through the schedule and disease deadlines, or `-nw-day` to test shelter and corpse exposure. Use `-nw-raid` to save and reload a grouped wave, check an injured headless colonist with a bionic arm, compare damage at two wealth levels and force the blocked-corner fallback. A separate run with `-nw-sites -nw-travel -nw-reload` exercises ruins, the serum quest, burial, caravans and serialization. Look for NWTEST lines in Player.log. The probe can shorten deadlines and skips whole parts of the day to isolate specific behaviors. Rebuild with **Build.ps1** before playing or distributing.

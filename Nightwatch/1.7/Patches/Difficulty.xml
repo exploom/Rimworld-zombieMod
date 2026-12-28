@@ -1,0 +1,6 @@
+<Patch>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/StatDef[defName="MoveSpeed" or defName="MeleeDamageFactor"]/parts</xpath>
+    <value><li Class="Nightwatch.ZombieFactor"/></value>
+  </Operation>
+</Patch>

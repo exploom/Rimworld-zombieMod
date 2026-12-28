@@ -27,6 +27,10 @@ for(int n=7;n<=700;n+=7)
     Check(Wave(n,99)==1 && Wave(n,100)==0 && Wave(n,101)==0,"cap");
 }
 Check(Rules.Night(20)&&Rules.Night(5)&&!Rules.Night(6)&&!Rules.Night(19),"clock");
+Check(Rules.NextHorde(0)==7 && Rules.NextHorde(6)==7 && Rules.NextHorde(7)==14,"upcoming horde");
+Check(Rules.UntilHorde(6,19*Rules.Hour)==Rules.Hour && Rules.UntilHorde(6,20*Rules.Hour)==Rules.Day &&
+      Rules.UntilHorde(7,6*Rules.Hour)==6*Rules.Day+14*Rules.Hour,"dusk countdown");
+Check(Rules.Infection(1,0)==0 && Rules.Infection(.5f,50)==.25f && Rules.Infection(.1f,100)==.1f,"bite difficulty");
 Check(Rules.Approach(0,0,250,180)=="southwest corner","southwest");
 Check(Rules.Approach(237,0,250,180)=="southeast corner","southeast");
 Check(Rules.Approach(12,179,250,180)=="northwest corner","northwest");
@@ -143,7 +147,11 @@ Check(beasts.Any(k=>k.Element("defName")?.Value=="NW_Stray" && k.Element("race")
 foreach(var animal in beasts)
     Check(defs.Any(d=>d.Name=="ThingDef" && d.Element("defName")?.Value==animal.Element("race")?.Value),"animal race");
 foreach(var patch in Directory.EnumerateFiles(root+"/Patches","*.xml")) Check(XDocument.Load(patch).Root.Name=="Patch",patch);
-foreach(var path in defs.SelectMany(d=>d.Descendants()).Where(e=>!e.HasElements && e.Value.StartsWith("Nightwatch/")).Select(e=>e.Value))
+var siren=defs.Single(d=>d.Name=="SoundDef" && (string)d.Element("defName")=="NW_Siren");
+var audio=File.ReadAllBytes(root+"/Sounds/"+siren.Descendants("clipPath").Single().Value+".wav");
+Check(audio.Length>44 && audio.AsSpan(0,4).SequenceEqual("RIFF"u8) && audio.AsSpan(8,4).SequenceEqual("WAVE"u8),"siren clip");
+Check(defs.Single(d=>(string)d.Element("defName")=="NW_ResetSnare").Element("workType").Value=="Construction","snare work");
+foreach(var path in defs.SelectMany(d=>d.Descendants()).Where(e=>!e.HasElements && e.Name!="clipPath" && e.Value.StartsWith("Nightwatch/")).Select(e=>e.Value))
 {
     string file=root+"/Textures/"+path;
     Check(File.Exists(file+".png")||new[]{"north","south","east","west"}.All(s=>File.Exists(file+"_"+s+".png")),path);
@@ -155,6 +163,10 @@ if(args.Contains("--release"))
     using var stream=File.OpenRead(dll);
     using var reader=new PEReader(stream);
     var meta=reader.GetMetadataReader();
+    var types=meta.TypeDefinitions.Select(h=>meta.GetString(meta.GetTypeDefinition(h).Name)).ToHashSet();
+    foreach(var required in new[]{"FortressOverlay","Alert_FortressOpen","Alert_FortressConfirm",
+        "WatchPanel","Alert_NextHorde","ZombieFactor","ResetSnare","Evacuate","QuietWait"})
+        Check(types.Contains(required),"release includes "+required);
     Check(!meta.MethodDefinitions.Any(h=>meta.GetString(meta.GetMethodDefinition(h).Name).Contains("Probe")),"test code excluded");
     Check(meta.AssemblyReferences.All(h=>!meta.GetString(meta.GetAssemblyReference(h).Name).Contains("Harmony")),"standalone");
     Check(File.Exists("Nightwatch/About/Preview.png"),"mod preview");

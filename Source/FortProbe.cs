@@ -13,7 +13,55 @@ public partial class WatchGame
         if (reloading)
         {
             var g=watch.groups.Single(x=>x.name=="West gate");
+            Require(g.siren,"siren preference lost");
             var shutter=g.Members(watch).Single(d=>d.Shutter);
+            if (GenCommandLine.CommandLineArgPassed("nw-queued"))
+            {
+                var spikesAfterLoad=g.Members(watch).Single(d=>d.Spikes);
+                Require(shutter.closeOrdered && shutter.Door.Open && shutter.Door.BlockedOpenMomentary,"lost blocked order");
+                g.Scan(watch);
+                Require(g.openOrders==1 && !g.Pending,"lost closure warning after reload");
+                var obstruction=shutter.parent.Position.GetThingList(map).First(t=>t.def==ThingDefOf.Steel);
+                obstruction.Destroy();
+                shutter.Power.PowerOn=spikesAfterLoad.Power.PowerOn=true;
+                g.Scan(watch);
+                Require(!shutter.Door.Open && !shutter.closeOrdered && g.openOrders==0 &&
+                    !spikesAfterLoad.Raised && !spikesAfterLoad.restorePending,"orders did not complete after reload");
+                Note("Confirmed closure and deferred reset completed after reload");
+                Note("DONE");step=-1;Root.Shutdown();return;
+            }
+            if (GenCommandLine.CommandLineArgPassed("nw-display"))
+            {
+                Find.TickManager.CurTimeSpeed=TimeSpeed.Paused;
+                if(n==0)
+                {
+                    AtHour(map,12);
+                    watch.fort.Single(d=>d.Console).Power.PowerOn=true;
+                    foreach(var d in g.Members(watch)) d.Power.PowerOn=true;
+                    g.Members(watch).Single(d=>d.Spikes).Power.PowerOn=false;
+                    g.Scan(watch);
+                    CameraJumper.TryJump(shutter.parent);
+                    Find.WindowStack.Add(new FortressWindow(watch.fort.Single(d=>d.Console),g));
+                }
+                if(n==45)
+                {
+                    Require(Find.WindowStack.IsOpen<FortressWindow>(),"console closed");
+                    ScreenshotTaker.TakeNonSteamShot("Console");
+                }
+                if(n==75)
+                {
+                    Messages.Clear();
+                    Find.WindowStack.WindowOfType<FortressWindow>().Close();
+                    Find.WindowStack.Add(new FortressOverlay(watch,g));
+                }
+                if(n==120)
+                {
+                    Require(Find.WindowStack.IsOpen<FortressOverlay>(),"overlay closed");
+                    ScreenshotTaker.TakeNonSteamShot("Overlay");
+                }
+                if(n==165) {Note("DONE"); step=-1;Root.Shutdown();}
+                return;
+            }
             if (n!=0)
             {
                 Find.TickManager.CurTimeSpeed=TimeSpeed.Superfast;
@@ -158,8 +206,10 @@ public partial class WatchGame
         var net=console.Power.PowerNet;
         float GridDraw()=>-net.CurrentEnergyGainRate()/CompPower.WattsToWattDaysPerTick;
         Require(Math.Abs(GridDraw()-275)<1,"battery standby "+GridDraw());
+        group.siren=true;
         var enemy=NW.Spawn(map,gate.parent.Position);
         group.Scan(watch);
+        Require(watch.nextSiren>NW.Now,"contact did not trigger siren");
         Require(group.Pending && gate.Door.Open && spikes.Raised && lamp.ShouldBeLitNow() && Usage()==625,"pending "+Usage());
         Require(Math.Abs(GridDraw()-625)<1,"battery active "+GridDraw());
         Note("Live grid 275 W standby and 625 W active");
@@ -176,8 +226,7 @@ public partial class WatchGame
         spikes.Link(group);
         Require(spikes.Raised && !spikes.manualOn,"automatic raise after move");
         Require(((FortTrap)spikes.parent).PathWalkCostFor(operatorPawn)==85,"slow");
-        group.confirmed=true;
-        group.Scan(watch);
+        group.Confirm(watch);
         Require(gate.Door.Open && group.openOrders==1 && !group.Pending,"closed on pawn or warning missing");
         enemy.DeSpawn();
         // The installer may have worked on the neighboring spikes from the doorway.
@@ -189,17 +238,20 @@ public partial class WatchGame
         }
         GenSpawn.Spawn(enemy,spikes.parent.Position,map);
         gate.Power.PowerOn=false;
-        group.confirmed=false;
+        gate.Open(false);
         group.Scan(watch);
         Require(group.Pending,"no confirmation for offline door");
-        group.confirmed=true;
-        group.Scan(watch);
+        group.Confirm(watch);
         overlay.Collect();
         Require(gate.Door.Open && group.openOrders==1 && group.unpoweredOrders==1 &&
             !group.Pending && group.NeedsClosure(gate) && overlay.offline.Single()==gate.parent.Position,
             "lost offline closure warning");
+        sensor.Power.PowerOn=false;
+        group.Scan(watch);
+        Require(!group.signal && group.openOrders==1 && gate.closeOrdered,"lost explicit closure on sensor failure");
         gate.Power.PowerOn=true;
         group.Scan(watch);
+        sensor.Power.PowerOn=true;
         Require(group.openOrders==0 && !gate.Door.Open && !gate.Door.PawnCanOpen(operatorPawn),"failed to seal "+gate.Status+
             " "+group.Status+" "+string.Join(",",gate.parent.Position.GetThingList(map)));
         enemy.DeSpawn();
@@ -283,6 +335,21 @@ public partial class WatchGame
         }
         settings.trapTargets=TrapTargets.Hostiles;
         Note("Raider, neutral and player targeting passed");
+        if(GenCommandLine.CommandLineArgPassed("nw-queued"))
+        {
+            group.mode=GateMode.Confirm;
+            gate.Open(false);
+            GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Steel),gate.parent.Position,map);
+            var intruder=NW.Spawn(map,spikes.parent.Position);
+            gate.Power.PowerOn=false;
+            group.Confirm(watch);
+            Require(gate.closeOrdered && group.openOrders==1,"no order before save");
+            intruder.Destroy();
+            group.SetLockdown(watch,true);
+            sensor.Power.PowerOn=spikes.Power.PowerOn=false;
+            group.SetLockdown(watch,false);
+            Require(spikes.restorePending && spikes.active && gate.closeOrdered,"no deferred reset before save");
+        }
         reloading=true;
         GameDataSaveLoader.SaveGame("FortressTest");
         step=-1;

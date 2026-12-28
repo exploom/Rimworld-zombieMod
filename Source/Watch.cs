@@ -13,6 +13,8 @@ public class Options : ModSettings
     public bool mechs, insects;
     public int limit = 100;
     public int mutantPercent = 3;
+    public int damage = 100, speed = 100, infection = 100, sunlight = 100;
+    public bool autoReset = true;
     public TrapTargets trapTargets;
     public string TrapLabel => trapTargets switch {
         TrapTargets.Everyone => "Realistic traps",
@@ -25,6 +27,11 @@ public class Options : ModSettings
         Scribe_Values.Look(ref insects, "insects");
         Scribe_Values.Look(ref limit, "limit", 100);
         Scribe_Values.Look(ref mutantPercent, "mutantPercent", 3);
+        Scribe_Values.Look(ref damage, "nwDamage",100);
+        Scribe_Values.Look(ref speed, "nwSpeed",100);
+        Scribe_Values.Look(ref infection, "nwInfection",100);
+        Scribe_Values.Look(ref sunlight, "nwSunlight",100);
+        Scribe_Values.Look(ref autoReset, "nwAutoReset",true);
         Scribe_Values.Look(ref trapTargets, "nwTrapTargets", TrapTargets.Zombies);
     }
     public Options Copy() => (Options)MemberwiseClone();
@@ -33,14 +40,18 @@ public class Options : ModSettings
 public class WatchMod : Mod
 {
     public static Options defaults;
+    Vector2 scroll;
+    float height=820;
     public WatchMod(ModContentPack pack) : base(pack) => defaults = GetSettings<Options>();
     public override string SettingsCategory() => "Nightwatch";
     public override void DoSettingsWindowContents(Rect rect)
     {
         WatchGame game = Current.Game?.GetComponent<WatchGame>();
         Options opt = game?.settings ?? defaults;
-        Listing_Standard ui = new();
-        ui.Begin(rect);
+        Listing_Standard ui = new() { maxOneColumn=true };
+        var view = new Rect(0,0,rect.width-20,Math.Max(rect.height,height));
+        Widgets.BeginScrollView(rect,ref scroll,view);
+        ui.Begin(view);
         ui.Label(game == null ? "Mara Nightwatch  /  Defaults for new campaigns" : "Mara Nightwatch  /  This save");
         ui.GapLine();
         ui.Label($"Incoming wave limit per settlement: {opt.limit} zombies");
@@ -50,7 +61,21 @@ public class WatchMod : Mod
         ui.Label($"Mutant chance in waves and ruins: {opt.mutantPercent}%");
         opt.mutantPercent = (int)Math.Round(ui.Slider(opt.mutantPercent,0,10));
         ui.Label("Beast hunters and infected animals can spread an outbreak across the map. Zero stops new mutants.");
+        ui.GapLine();
+        int Adjust(string name,int value,int min,int max)
+        {
+            ui.Label($"{name}   {value}%");
+            return (int)Math.Round(ui.Slider(value,min,max)/5f)*5;
+        }
+        opt.damage=Adjust("Zombie melee damage",opt.damage,25,250);
+        opt.speed=Adjust("Zombie movement speed",opt.speed,25,200);
+        opt.infection=Adjust("Bite infection chance relative to species risk",opt.infection,0,100);
+        opt.sunlight=Adjust("Direct sunlight damage",opt.sunlight,0,250);
+        ui.Label("Sunlight settings leave UV lights and corpse decay unchanged. Existing infections still progress.");
+        if (ui.ButtonText("Reset these four difficulty settings to 100%"))
+            opt.damage=opt.speed=opt.infection=opt.sunlight=100;
         ui.Gap();
+        ui.CheckboxLabeled("Construction workers reset spent snares in the home area",ref opt.autoReset);
         if (ui.ButtonTextLabeled("Trap targeting", opt.TrapLabel))
             Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption> {
                 new("Zombies only", () => opt.trapTargets = TrapTargets.Zombies),
@@ -67,7 +92,9 @@ public class WatchMod : Mod
         if (game != null)
             foreach (Map m in Find.Maps.Where(m => m.IsPlayerHome))
                 ui.Label(m.Parent.LabelCap + "  /  " + m.GetComponent<WatchMap>().Report);
+        height=ui.CurHeight+18;
         ui.End();
+        Widgets.EndScrollView();
     }
 }
 
@@ -194,7 +221,7 @@ public partial class WatchMap : MapComponent
     public readonly List<Defense> devices = new();
     public WatchMap(Map map):base(map) {}
     public string Report => (NW.Active ? "Night " : "Paused at night ") + night + "  /  " + Count + " risen here";
-    public int Count => map.mapPawns.AllPawnsSpawned.Count(NW.Undead);
+    public int Count => Zombies.Count;
     public override void ExposeData()
     {
         Scribe_Values.Look(ref night,"night");
@@ -205,6 +232,7 @@ public partial class WatchMap : MapComponent
         Scribe_Values.Look(ref waveWealth,"waveWealth");
         SaveBursters();
         SaveFortress();
+        SaveOperations();
         Scribe_Values.Look(ref nextSite,"nextSite");
         Scribe_Values.Look(ref lastRescue,"lastRescue",-999999);
     }
@@ -230,6 +258,8 @@ public partial class WatchMap : MapComponent
         if (now%30 != 0) return;
         TickFortress();
         TickBursters();
+        if (trackingHorde && (!Rules.Night(GenLocalDate.HourInteger(map)) || !map.IsPlayerHome || !NW.Active))
+            FinishHorde();
         if (now%90 == 0 && !Rules.Night(GenLocalDate.HourInteger(map))) BurnRemains();
         ObserveNoise();
         if (!map.IsPlayerHome || !NW.Active)
@@ -263,7 +293,8 @@ public partial class WatchMap : MapComponent
         pending = Math.Min(pending, NW.Game.settings.limit-Count);
         if (pending <= 0) { pending = 0; return; }
         // Saves made before grouped raids have a queue but no entry point.
-        if (!waveEntry.IsValid && !ChooseEntry()) { pending = 0; return; }
+        if (!waveEntry.IsValid && !ChooseEntry()) return;
+        int before = pending;
         int batch = Math.Min(8,pending);
         var bounds = CellRect.WholeMap(map);
         foreach (var cell in GenRadial.RadialCellsAround(waveEntry,8,true))
@@ -271,8 +302,10 @@ public partial class WatchMap : MapComponent
             if (!bounds.IsOnEdge(cell) || !CanEnter(cell)) continue;
             NW.Spawn(map,cell,assault:true,wealth:waveWealth,kind:NW.ArrivalKind());
             pending--;
+            if (trackingHorde) arrivals++;
             if (--batch == 0) break;
         }
+        CheckEntry(before);
     }
     bool CanEnter(IntVec3 c) => c.Standable(map) && !c.Fogged(map) &&
         c.GetFirstPawn(map)==null && map.reachability.CanReachColony(c);
@@ -284,14 +317,16 @@ public partial class WatchMap : MapComponent
     void Dusk()
     {
         night++;
+        blockedTicks = 0;
+        if (Rules.Horde(night)) BeginHorde();
         int count = Count;
         waveWealth = map.PlayerWealthForStoryteller;
         pending = Rules.Wave(night,map.mapPawns.FreeColonistsSpawnedCount,NW.Game.settings.limit,count,
             Math.Clamp(Find.Storyteller.difficulty.threatScale,0.3f,2.5f),waveWealth);
         waveEntry = IntVec3.Invalid;
         if (pending > 0 && !ChooseEntry()) pending = 0;
-        foreach (Pawn p in map.mapPawns.AllPawnsSpawned)
-            if (NW.Undead(p) && NW.State(p) is Risen z)
+        foreach (Pawn p in Zombies)
+            if (NW.State(p) is Risen z)
                 z.assault = !Rules.Rest(night) && night >= 3;
         string header = $"Night {night}  /  ";
         string label = header + (night<3 ? "Preparation" : Rules.Rest(night) ? "Recovery" :

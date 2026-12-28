@@ -22,7 +22,15 @@ Each home settlement runs on local time. The first full night starts at the next
 | 8, 15, 22 and the night after each horde | No new arrivals. Survivors wander and can still see or hear you. |
 | Other nights | Escalating attacks resume. |
 
-Each wave picks **one corner**. If the corners are blocked, the dead use another reachable edge. Click the dusk alert to find them. Up to eight enter together every 30 ticks, within eight cells of the same point. Survivors already inside your perimeter can still join in.
+Each wave picks **one corner**. If the corners are blocked, the dead use another reachable edge. Click the dusk alert to find them. Up to eight enter together every 30 ticks, within eight cells of the same point. If nobody can enter for 300 ticks, the remaining group tries another approach. Click the redirection warning to see where they moved. Survivors already inside your perimeter can still join in.
+
+### Check the Watch tab
+
+Open **Watch** or click the horde countdown on the right. Each settlement has its own forecast. The estimate uses current wealth, defenders, threat scale and room under the population limit. Those numbers can change before dusk.
+
+During a horde, Watch shows how many zombies have arrived, how many are still coming and how many have died. When zombies destroy a player wall or door, click the breach warning to jump there. At dawn, read the letter or reopen Watch to review the last horde. Deaths and damage include all causes during the attack. Damaged defenses count once each, with destroyed defenses listed separately.
+
+The gray fever list includes people and animals visible on this map. Select a name to locate the patient. The shortest untreated time appears first. Check each infected limb for its own amputation deadline.
 
 Wave sizes depend on defenders, week, threat scale and local storyteller wealth at dusk. For three colonists at 100% threat, the first week looks like this before the population limit.
 
@@ -35,6 +43,8 @@ Wave sizes depend on defenders, week, threat scale and local storyteller wealth 
 Wealth changes how much damage new attackers can take. Existing attackers keep their rolls. Individual pace ranges from 70% to 130% of normal zombie speed. About 35% of newly generated zombies are missing an arm or leg. Limb loss shows in Health and a missing leg further slows movement.
 
 The default limit is **100 per settlement**, adjustable from 10 to 300. All spawned zombies count, including sleepers. Excess arrivals are skipped. Deaths from infection can push the population over the limit. Lowering it never deletes existing zombies.
+
+Under **Options → Mod settings → Nightwatch**, adjust zombie melee damage (25–250%), movement speed (25–200%), bite infection chance (0–100% of normal risk) and direct sunlight damage (0–250%). All four default to 100%. Halving infection risk makes a 50% species risk 25%. Existing fever, UV lights and corpse decay keep their normal behavior. Adjustments made in a running game apply to that save.
 
 At 06:00 the hunt ends. Direct sunlight burns the dead. They look for open shelter nearby, then try doors. Walls are safe from shelter seekers, but attacking hordes can breach defenses at night. Even a small awning can hide a sleeper. Movement, construction, repairs, mining and gunfire can wake it. An ordinary lamp offers no protection.
 
@@ -125,7 +135,7 @@ Keep an awake colonist within four cells of a lookout tower. Its sight range is 
 
 Select a defense and choose a colonist for the job, or select the colonist and right-click the defense. The worker needs a reachable spot next to the device. Keep a safe route to the controls.
 
-- A **wooden snare** costs 20 wood and catches one target for five seconds at normal speed. Send a colonist to reset it for free.
+- A **wooden snare** costs 20 wood and catches one target for five seconds at normal speed. Construction workers reset spent snares for free inside the home area. They skip forbidden, burning or marked-for-deconstruction snares and wait while standing zombies are within 12 cells. You can disable automatic resets in Nightwatch settings or order a reset manually.
 - **Fit brace** on a steel security door uses a reachable stack of 15 steel. A braced door takes 40% less damage and blocks passage. Remove and refit the brace without spending more steel. The first refit on an older save replaces the original door in place.
 - **Retractable spikes** cost 40 steel per tile. Raised spikes slow everyone and stab eligible targets. Lower them to clear a road.
 - An **emergency shutter** costs 80 steel. It starts open. A closed shutter stays sealed until ordered open. A pawn, item or corpse in the doorway prevents closure.
@@ -142,7 +152,23 @@ Choose **Options → Mod settings → Nightwatch → Trap targeting**. The defau
 
 **Hold open** protects a retreat route until you cancel it. It overrides a closure order even after a reload or blackout. Spikes remain separate, so check friendly fire before retreating. Once sensors see no threat, automatic lights and spikes return to their prior settings. Shutters stay closed. **Lock down group** keeps defenses active until you choose **End lockdown**.
 
+**Shutter still open** means a closure order hasn't finished. Check the console for the number of open and unpowered shutters. Clear the doorway, restore motor power or send a colonist to crank the shutter closed. Confirmed orders apply to the open shutters you approved and survive a reload or loss of sensor contact. To cancel a queued closure, use **Hold open** locally or with a powered motor, switch the group to Manual or unlink that shutter.
+
+Moving spikes to a different group preserves your last manual order. A temporary alarm in the old group won't turn into a permanent order to keep them raised. **End lockdown** restores manual settings even if sensors are offline. Unpowered motors wait for power to return. A live threat can still trigger an automatic response.
+
 If the console loses power, remote commands stop. Independently powered groups keep working. If the perimeter loses power, electrical effects stop and mechanical defenses keep their positions. Order a colonist to crank them locally.
+
+### Sound the siren and evacuate
+
+At a powered console, choose **Sound siren** to play a warning. Enable **Siren on contact** in a defense group for an audible warning when it detects a threat. Automatic warnings share a five-second cooldown at normal speed.
+
+Choose **Set rally point** and pick a visible, clear cell. Check the route before confirming **Evacuate**. This sounds the siren and replaces current orders for available, awake, undrafted colonists. They seek separate reachable spots within four cells of the rally point and wait there for ten seconds at normal speed. The game reports how many received orders. Check anyone left behind, especially patients, sleeping pawns and rescuers carrying someone. A sensor alarm never orders an evacuation.
+
+### Check coverage and power
+
+Open **Defense groups → Map overlay** at a powered console. Pick a group in the small window and pan around the map. Cyan outlines show the 15-cell range of each powered sensor. Green outlines mark powered devices and red stripes mark devices without power. **Find outage** visits each unpowered link in turn. **Console** returns to that group's controls. The overlay runs live and closes if you leave the map or lose the last powered console.
+
+### Power and materials
 
 | Equipment | Steel | Components | Standby | Active |
 | --- | ---: | ---: | ---: | ---: |

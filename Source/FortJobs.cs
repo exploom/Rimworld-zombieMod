@@ -153,6 +153,8 @@ public sealed class OperateFortification : JobDriver
     protected override IEnumerable<Toil> MakeNewToils()
     {
         this.FailOnDespawnedOrNull(TargetIndex.A);
+        if(Order==FortOrder.Reset && !job.playerForced)
+            this.FailOn(()=>!ResetSnare.Allowed(pawn,TargetThingA));
         this.FailOn(() => !pawn.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation));
         var (material,count) = FortDevice.Cost(Order);
         if (material != null)

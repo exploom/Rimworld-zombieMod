@@ -32,7 +32,7 @@
   </ThingDef>
   <ThingDef ParentName="NW_SurfaceDefense">
     <defName>NW_Snare</defName><label>wooden snare</label>
-    <description>A loop holds the first eligible target for five seconds. Order a colonist to reset it after use. Check trap targeting in Nightwatch settings.</description>
+    <description>A loop holds the first eligible target for five seconds. Construction workers reset spent snares in the home area when the coast is clear. You can also order a reset. Adjust automatic resets and trap targeting in Nightwatch settings.</description>
     <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Snare</texPath></graphicData>
     <uiIconPath>Nightwatch/Snare</uiIconPath>
     <statBases><MaxHitPoints>65</MaxHitPoints><WorkToBuild>420</WorkToBuild><Flammability>0.85</Flammability></statBases>
@@ -66,7 +66,7 @@
   </ThingDef>
   <ThingDef ParentName="BuildingBase">
     <defName>NW_Console</defName><label>security console</label>
-    <description>Manage defense groups and issue remote commands on this map. Powered sensors continue to run their saved rules when the console goes dark.</description>
+    <description>Manage defense groups, sound the siren or evacuate colonists to a rally point. Powered sensors continue to run their saved rules when the console goes dark.</description>
     <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Console</texPath></graphicData>
     <uiIconPath>Nightwatch/Console</uiIconPath><designationCategory>Security</designationCategory>
     <statBases><MaxHitPoints>215</MaxHitPoints><WorkToBuild>3000</WorkToBuild><Flammability>0.3</Flammability></statBases>

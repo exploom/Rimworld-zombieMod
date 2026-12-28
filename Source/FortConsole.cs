@@ -64,6 +64,8 @@ public partial class FortDevice
             () => Find.WindowStack.Add(new FortressWindow(this)),"Console");
         if (!(Console ? Powered : Watch.Online)) button.Disable("Requires a powered security console.");
         yield return button;
+        if(Console)
+            foreach(var cmd in EmergencyCommands()) yield return cmd;
         if (Linkable && Watch.Online)
         {
             yield return Button("Assign group","Link this device to a named group or restore independent operation.",() =>
@@ -117,14 +119,6 @@ public sealed class FortressWindow : Window
             if (d.Powered) run(d);
     }
 
-    void Confirm()
-    {
-        group.Scan(watch);
-        if (!group.Pending) return;
-        group.confirmed = true;
-        group.Scan(watch);
-    }
-
     public override void DoWindowContents(Rect r)
     {
         if (!source.Owned || (source.Console ? !source.Powered : !watch.Online))
@@ -162,7 +156,7 @@ public sealed class FortressWindow : Window
         {
             var old = group;
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("Unlink all devices and remove " + old.name + "?",()=>{
-                foreach (var d in old.Members(watch).ToArray()) d.Link(null);
+                foreach (var d in old.Members(watch).ToArray()) d.Link(null,disbanding:true);
                 watch.groups.Remove(old);
                 Select(watch.groups.FirstOrDefault());
             }));
@@ -173,7 +167,6 @@ public sealed class FortressWindow : Window
         if (Button(90,98,155,group.Filter))
         {
             group.hostiles = !group.hostiles;
-            group.confirmed = false;
             group.Scan(watch);
         }
         Label(264,102,86,"Response");
@@ -182,11 +175,10 @@ public sealed class FortressWindow : Window
                 new FloatMenuOption(mode == GateMode.Confirm ? "Confirm closure" : mode.ToString(),() =>
                 {
                     group.mode = mode;
-                    group.confirmed = false;
                     group.Scan(watch);
                 })).ToList()));
         Label(540,102,245,"State: " + group.Status);
-        if (group.Pending && Button(0,140,180,"Confirm closure")) Confirm();
+        if (group.Pending && Button(0,140,180,"Confirm closure")) group.Confirm(watch);
         if (Button(188,140,176,group.lockdown ? "End lockdown" : "Lock down group"))
         {
             group.SetLockdown(watch,!group.lockdown);
@@ -207,7 +199,9 @@ public sealed class FortressWindow : Window
             group.mode == GateMode.Manual ? "Alarms only. Use the controls below to operate powered defenses." :
             "An alarm raises spikes and lights. Closed shutters stay sealed after the alert clears.");
         if (Button(0,211,184,showAll ? "Show linked only" : "Link more devices")) { showAll = !showAll; scroll = Vector2.zero; }
-        Label(196,215,596,"Select a device to locate it. Remote commands require power.");
+        Label(196,215,360,"Select a device to locate it.");
+        if(Button(563,211,226,group.siren ? "Siren on contact: on" : "Siren on contact: off"))
+            group.siren=!group.siren;
         var rows = watch.fort.Where(d => d.Owned && d.Linkable && (showAll || d.groupId == group.id))
             .OrderBy(d=>d.Id).ThenBy(d=>d.parent.thingIDNumber).ToList();
         var view = new Rect(0,253,r.width,r.height-253);
@@ -291,7 +285,7 @@ public sealed class Alert_FortressConfirm : Alert
     {
         foreach (var map in Find.Maps)
             foreach (var d in map.GetComponent<WatchMap>().fort)
-                if (d.Shutter && d.Owned && !d.held && d.Door.Open && d.Group?.Pending == true) return d.parent;
+                if (d.Shutter && d.Owned && !d.held && !d.closeOrdered && d.Door.Open && d.Group?.Pending == true) return d.parent;
         return false;
     }
 }

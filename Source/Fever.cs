@@ -4,6 +4,8 @@ public class Fever : HediffWithComps
 {
     float progress;
     int Course => pawn.RaceProps.Animal ? Rules.AnimalCourse : Rules.Course;
+    internal float Hours => Math.Max(0,Course-progress)/Rules.Hour;
+    internal float LocalHours => Math.Max(0,Rules.LocalWindow-ageTicks)/(float)Rules.Hour;
     public override bool TryMergeWith(Hediff other) => false;
     public override string LabelInBrackets => $"{Math.Max(0, Course-progress)/Rules.Hour:F1} h untreated remaining" +
         (Part==null ? " · systemic" : $" · {Math.Max(0,Rules.LocalWindow-ageTicks)/(float)Rules.Hour:F1} h to amputate");

@@ -48,6 +48,12 @@ public static class Rules
     public static bool Night(int hour) => hour >= 20 || hour < 6;
     public static bool Horde(int night) => night > 0 && night % 7 == 0;
     public static bool Rest(int night) => night > 7 && night % 7 == 1;
+    public static int NextHorde(int night) => 7*(night/7+1);
+    public static int UntilHorde(int night, int dayTick) =>
+        (NextHorde(night)-night-1)*Day + 20*Hour-dayTick + (dayTick>=20*Hour ? Day : 0);
+    public static float Infection(float chance, int percent) =>
+        Math.Clamp(chance*percent/100f,0f,1f);
+    public const int RerouteTicks = 300;
     // Coordinates are on the map perimeter. North is increasing z.
     public static bool NearCorner(int x, int z, int width, int height) =>
         Math.Min(x,width-1-x) <= 12 && Math.Min(z,height-1-z) <= 12;

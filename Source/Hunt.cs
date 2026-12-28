@@ -37,9 +37,15 @@ public partial class Risen : Hediff
     public override void Notify_PawnPostApplyDamage(DamageInfo info,float amount)
     {
         if (amount>0 && info.Instigator is Pawn actor && actor.Spawned) Hear(actor.Position);
+        // A trap can destroy the last biting part during the approach.
+        if (amount>0 && pawn.Spawned && (pawn.CurJobDef==JobDefOf.AttackMelee || pawn.CurJobDef==JobDefOf.Wait) &&
+            pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count==0)
+            pawn.jobs.EndCurrentJob(JobCondition.InterruptForced,startNewJob:false);
     }
     public override void Notify_PawnDamagedThing(Thing thing,DamageInfo hit,DamageWorker.DamageResult result)
     {
+        if(thing is Building b && b.Destroyed && result.totalDamageDealt>0 && pawn.Spawned)
+            pawn.Map.GetComponent<WatchMap>().Breach(b);
         if (thing is not Pawn victim || result.totalDamageDealt<=0 || result.deflected || NW.Undead(victim)) return;
         if (hit.Def != DamageDefOf.Bite && !hit.Def.defName.Contains("Bite",StringComparison.OrdinalIgnoreCase)) return;
         bool animal = HuntsAnimals && Mutations.Prey(victim);
@@ -47,8 +53,9 @@ public partial class Risen : Hediff
 
         // An established infection already owns its death timer. A clean
         // animal gets the same chance to resist even if this bite kills it.
-        if (animal && !victim.health.hediffSet.HasHediff(NW.Def<HediffDef>("AnimalFever")) &&
-            !Rand.Chance(Rules.AnimalInfectionChance(victim.def.defName,victim.RaceProps.baseHealthScale))) return;
+        float chance=animal ? Rules.AnimalInfectionChance(victim.def.defName,victim.RaceProps.baseHealthScale) : 1f;
+        if (!(animal && victim.health.hediffSet.HasHediff(NW.Def<HediffDef>("AnimalFever"))) &&
+            !Rand.Chance(Rules.Infection(chance,NW.Game.settings.infection))) return;
 
         // A lethal bite can create the corpse before this callback. Register
         // also handles victims already queued by Fever.Notify_PawnDied.
@@ -73,7 +80,10 @@ public partial class Risen : Hediff
         if (pawn.kindDef.defName=="NW_Screamer" && !pawn.Downed && (!day || Awake)) Scream(watch);
         // Ignore quiet sleepers and distant wanderers in RimWorld's map-wide
         // threat checks. A visible target or any disturbance restores threat.
-        bool passive = !Awake && (day ? !pawn.Position.InSunlight(map) && !watch.Lit(pawn.Position)
+        int sun=day && pawn.Position.InSunlight(map) ? NW.Game.settings.sunlight : 0;
+        int exposure=sun>=100 || !watch.Lit(pawn.Position) ? sun : 100;
+        bool exposed=exposure>0;
+        bool passive = !Awake && (day ? !exposed
             : !assault && pawn.CurJobDef!=JobDefOf.AttackMelee &&
                 !map.mapPawns.FreeColonistsSpawned.Any(p=>p.Position.InHorDistOf(pawn.Position,18)));
         if(passive && pawn.mindState.duty==null)
@@ -85,9 +95,9 @@ public partial class Risen : Hediff
             assault=false;
             if (!pawn.Downed) pawn.jobs.StopAll();
         }
-        if ((day && pawn.Position.InSunlight(map)) || watch.Lit(pawn.Position))
+        if (exposed)
         {
-            pawn.TakeDamage(new DamageInfo(DamageDefOf.Burn, 4f, 2f));
+            pawn.TakeDamage(new DamageInfo(DamageDefOf.Burn, 4f*exposure/100f, 2f));
             if (pawn.Spawned && pawn.Downed && !pawn.Dead) pawn.Kill(null);
         }
     }
@@ -117,15 +127,15 @@ public partial class WatchMap
     }
     public void Noise(IntVec3 origin,int radius)
     {
-        foreach (var target in map.mapPawns.AllPawnsSpawned)
-            if (NW.Undead(target) && target.Position.InHorDistOf(origin,radius)) NW.State(target)?.Hear(origin);
+        foreach (var target in Zombies)
+            if (target.Position.InHorDistOf(origin,radius)) NW.State(target)?.Hear(origin);
     }
     void ObserveNoise()
     {
         if (Count==0) return;
-        foreach (Pawn actor in map.mapPawns.AllPawnsSpawned)
+        foreach (Pawn actor in Targets(false))
         {
-            if(!actor.RaceProps.Humanlike || actor.Downed) continue;
+            if(actor.Downed) continue;
             int radius = 0;
             if(positions.TryGetValue(actor.thingIDNumber,out var old) && old != actor.Position) radius=5;
             positions[actor.thingIDNumber]=actor.Position;
@@ -134,6 +144,19 @@ public partial class WatchMap
             if(actor.equipment?.Primary?.def.IsRangedWeapon==true && NW.Now-actor.LastAttackTargetTick<60) radius=28;
             if(radius>0) Noise(actor.Position,radius);
         }
+    }
+}
+
+// Vanilla Wait attempts adjacent melee attacks even without a usable verb.
+public sealed class QuietWait : JobDriver
+{
+    public override bool TryMakePreToilReservations(bool errorOnFailed) => true;
+    protected override IEnumerable<Toil> MakeNewToils()
+    {
+        yield return Toils_General.Wait(90);
+        // Success or expiry inserts Wait_MaintainPosture, which also auto-attacks.
+        // Return control directly to the think tree so it can reassess shelter.
+        yield return Toils_General.Do(()=>EndJobWith(JobCondition.InterruptForced));
     }
 }
 
@@ -146,7 +169,8 @@ public class Hunt : ThinkNode_JobGiver
         task.maxNumMeleeAttacks=3;
         return task;
     }
-    static Job Idle() => JobMaker.MakeJob(JobDefOf.Wait, Rand.Range(75,135));
+    static Job Idle(bool canAttack) => canAttack ? JobMaker.MakeJob(JobDefOf.Wait,Rand.Range(75,135)) :
+        JobMaker.MakeJob(NW.Def<JobDef>("QuietWait"));
     static bool Reach(Pawn p,LocalTargetInfo t,PathEndMode end=PathEndMode.Touch)
         => p.CanReach(t,end,Danger.Deadly,false,false,TraverseMode.ByPawn);
 
@@ -154,25 +178,24 @@ public class Hunt : ThinkNode_JobGiver
     {
         var map=pawn.Map;
         var state=NW.State(pawn);
-        if (map==null || state==null || pawn.Downed) return Idle();
+        if (map==null || state==null || pawn.Downed) return Idle(false);
         var watch=map.GetComponent<WatchMap>();
         var here=pawn.Position;
         bool day=!Rules.Night(GenLocalDate.HourInteger(map));
-        bool safe(IntVec3 c) => (!day || !c.InSunlight(map)) && !watch.Lit(c);
-        if (!safe(here)) return Shelter(pawn,watch,day);
-        if (day && !state.Awake) return Idle();
-        // A turned animal missing its jaws may have no usable attack.
-        if (NW.Beast(pawn) && pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count==0) return Idle();
+        bool avoidSun=day && NW.Game.settings.sunlight>0;
+        bool safe(IntVec3 c) => (!avoidSun || !c.InSunlight(map)) && !watch.Lit(c);
+        if (!safe(here)) return Shelter(pawn,watch,avoidSun);
+        if (pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count==0) return Idle(false);
+        if (day && !state.Awake) return Idle(true);
 
         Pawn closest=null, prey=null;
         bool huntsAnimals=state.HuntsAnimals;
         float nearest = !day && state.assault ? float.MaxValue : 16*16;
         float nearestAnimal = nearest;
-        foreach(var target in map.mapPawns.AllPawnsSpawned)
+        foreach(var target in watch.Targets(huntsAnimals))
         {
             if (target.Downed || target.Dead) continue;
             bool animal=!target.RaceProps.Humanlike;
-            if (animal && (!huntsAnimals || !Mutations.Prey(target))) continue;
             float d=here.DistanceToSquared(target.Position);
             if(d >= (animal ? nearestAnimal : nearest)) continue;
             if (animal && target.health.hediffSet.HasHediff(NW.Def<HediffDef>("AnimalFever"))) continue;
@@ -195,12 +218,12 @@ public class Hunt : ThinkNode_JobGiver
         if(state.Awake && state.heard.IsValid && !here.InHorDistOf(state.heard,1.5f) && safe(state.heard)
            && (!day || GenSight.LineOfSight(here,state.heard,map,true,safe)) && Reach(pawn,state.heard))
             return TaskFor(JobDefOf.Goto,state.heard,150);
-        if(day) return Idle();
+        if(day) return Idle(true);
         // A trapped animal can otherwise repeatedly finish a walk to its own cell.
         if (CellFinder.TryRandomClosewalkCellNear(here,map,8,out var stroll,c=>c!=here && safe(c) && c.Standable(map)) &&
             stroll!=here && Reach(pawn,stroll,PathEndMode.OnCell))
             return TaskFor(JobDefOf.Goto,stroll,150);
-        return Idle();
+        return Idle(true);
     }
     static Job Shelter(Pawn pawn, WatchMap watch,bool day)
     {
@@ -217,8 +240,10 @@ public class Hunt : ThinkNode_JobGiver
                 behindDoor=c;
             if (++candidates>220) break;
         }
-        if (behindDoor.IsValid && Breach(pawn,behindDoor,true) is Job attack) return attack;
-        return Idle();
+        bool canAttack=pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count>0;
+        if (behindDoor.IsValid && canAttack &&
+            Breach(pawn,behindDoor,true) is Job attack) return attack;
+        return Idle(canAttack);
     }
     static Job Breach(Pawn pawn, IntVec3 destination,bool onlyDoors)
     {
