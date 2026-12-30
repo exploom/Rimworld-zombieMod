@@ -5,7 +5,7 @@
   </IncidentDef>
   <StorytellerDef ParentName="BaseStoryteller">
     <defName>NW_Mara</defName><label>Mara Nightwatch</label>
-    <description>Mara keeps a radio on every night. For two nights you hear only static. By the seventh, the dead are at your door. Search the ruins for serum and look for movement under every roof. The night after a horde, only the survivors roam.</description>
+    <description>Mara keeps a radio on every night. For two nights you hear only static. On the seventh, the dead arrive from several directions. Keep quiet, stay out of sight and check under every roof at dawn. The night after a horde, only the survivors roam.</description>
     <portraitLarge>Nightwatch/MaraLarge</portraitLarge>
     <portraitTiny>Nightwatch/MaraTiny</portraitTiny>
     <listOrder>36</listOrder>

@@ -15,11 +15,29 @@ void Check(bool ok, string what)
 }
 int Wave(int night,int count=0,float wealth=20000) => Rules.Wave(night,3,100,count,1,wealth);
 Check(Wave(3)==8 && Wave(7)==34,"starting horde sizes");
+foreach(var (night,rate) in new[]{(2,0),(3,2),(7,2),(8,5),(14,5),(15,10),(22,10),(1000,10)})
+{
+    Check(Enumerable.Range(0,100).Count(i=>Rules.WaveArmor(night,i,50)!=null)==rate,"armor chance "+night);
+}
+Check(Rules.WaveArmor(7,1,99)=="Apparel_SimpleHelmet" && Rules.WaveArmor(8,4,99)=="Apparel_FlakVest"
+    && Rules.WaveArmor(15,9,99)=="Apparel_AdvancedHelmet","armor tiers");
 Check(Wave(3,0,160000)==12 && Wave(7,0,300000)==68,"wealth progression");
 Check(Wave(7,0,900000)==68 && Wave(7,96,900000)==4,"wealth ceiling and cap");
 Check(Rules.Toughness(0)==.5f && Rules.Toughness(160000)==.625f && Rules.Toughness(900000)==.75f,"toughness");
 Check(Wave(1)==0 && Wave(2)==0 && Wave(3)>0,"grace");
 Check(Wave(3)<Wave(4) && Wave(4)<Wave(5) && Wave(5)<Wave(6),"escalation");
+int Late(int people,float assets,int cap=1500,int existing=0) => Rules.Wave(91,people,cap,existing,1,assets);
+Check(Late(10,300000,Rules.DefaultLimit)==500 && Late(10,300000,100,80)==20,"late cap and sleepers");
+Check(Late(4,300000)<Late(10,300000) && Late(10,160000)<Late(10,300000),"adaptive losses");
+Check(Late(4,300000)==341 && Late(10,300000)==502,"night 91 guide examples");
+Check(Rules.Wave(175,35,Rules.MaxLimit,0,1,300000)==1500,"maximum horde reachable");
+Check(Rules.Mutants.Concat(Rules.Bosses).Distinct().Count()==20,"20 kinds");
+Check(Rules.Exposure(100,true,false)==25 && Rules.Exposure(100,true,true)==100 &&
+    Rules.Exposure(0,true,false)==0 && Rules.Exposure(250,false,true)==250,"Sunscar and UV");
+foreach(int night in new[]{7,14,21,91})
+    Check(Enumerable.Range(0,100).Count(i=>Rules.BossRoll(night,3,1,false,i))==30,"boss chance "+night);
+Check(!Rules.BossRoll(6,3,30,false,0) && !Rules.BossRoll(7,0,30,false,0)
+    && !Rules.BossRoll(14,3,30,true,0) && !Rules.BossRoll(7,3,0,false,0),"boss exclusions");
 for(int n=7;n<=700;n+=7)
 {
     Check(Rules.Horde(n) && !Rules.Rest(n),"weekly");
@@ -27,6 +45,15 @@ for(int n=7;n<=700;n+=7)
     Check(Wave(n,99)==1 && Wave(n,100)==0 && Wave(n,101)==0,"cap");
 }
 Check(Rules.Night(20)&&Rules.Night(5)&&!Rules.Night(6)&&!Rules.Night(19),"clock");
+foreach(bool horde in new[]{false,true})
+{
+    var frequencies=Enumerable.Range(0,100).GroupBy(x=>Rules.RewardTier(horde,x)).Select(g=>g.Count());
+    Check(frequencies.SequenceEqual(horde ? new[]{5,20,40,25,10} : new[]{30,40,20,8,2}),"reward odds");
+}
+Check(Rules.RewardTiers(false,(min,max)=>min).SequenceEqual(new[]{0,0,0}),"regular low roll");
+Check(Rules.RewardTiers(true,(min,max)=>min).SequenceEqual(new[]{0,0,0,2}),"horde minimum");
+var rollsForHorde=new Queue<int>(new[]{65,0,0,0});
+Check(Rules.RewardTiers(true,(min,max)=>rollsForHorde.Dequeue()).SequenceEqual(new[]{3,0,0,0}),"one high roll is enough");
 Check(Rules.NextHorde(0)==7 && Rules.NextHorde(6)==7 && Rules.NextHorde(7)==14,"upcoming horde");
 Check(Rules.UntilHorde(6,19*Rules.Hour)==Rules.Hour && Rules.UntilHorde(6,20*Rules.Hour)==Rules.Day &&
       Rules.UntilHorde(7,6*Rules.Hour)==6*Rules.Day+14*Rules.Hour,"dusk countdown");
@@ -56,9 +83,10 @@ Check(Rules.AnimalInfectionChance("Megaspider",2.5f)==.75f && Rules.AnimalInfect
     Rules.AnimalInfectionChance("Husky",1)==1,"infection thresholds");
 foreach(int chance in new[]{0,1,3,10})
 {
-    var rolls=Enumerable.Range(0,100*Rules.Mutants.Length).Select(i=>Rules.ArrivalKind(chance,i)).ToList();
-    Check(rolls.Count(k=>k=="Risen")==Rules.Mutants.Length*(100-chance),"ordinary share");
-    foreach(string kind in Rules.Mutants) Check(rolls.Count(k=>k==kind)==chance,"mutant share "+kind);
+    var rolls=Enumerable.Range(0,100*Rules.Slots).Select(i=>Rules.ArrivalKind(chance,i)).ToList();
+    Check(rolls.Count(k=>k=="Risen")==Rules.Slots*(100-chance),"ordinary share");
+    foreach(string kind in Rules.Common) Check(rolls.Count(k=>k==kind)==chance*24,"common "+kind);
+    foreach(string kind in Rules.Rare) Check(rolls.Count(k=>k==kind)==chance*11,"rare "+kind);
 }
 Check(Rules.RescueInTime(Rules.Course,Rules.Hour*30)&&!Rules.RescueInTime(Rules.Course,Rules.Hour*46),"rescue");
 var root="Nightwatch/1.7";
@@ -101,14 +129,29 @@ foreach(var mode in Enum.GetValues<GateMode>())
 }
 foreach(var art in new[]{"Motor","Brace","Spent","Raised"})
     Check(File.Exists($"{root}/Textures/Nightwatch/{art}.png"),"fortress art "+art);
+foreach(var part in ("Arm Leg Forearm Shin Wrist Claw Foot Boot Trouser Plain Shirt Short Jacket Parka Plates "+
+                     "Torn Stump Bionic Peg Eye Optic Socket Blood Rips Neck").Split(' '))
+    Check(File.Exists($"{root}/Textures/Nightwatch/Parts/{part}.png"),"survivor art "+part);
+Check(defs.Any(d=>d.Name=="PawnRenderTreeDef" && d.Element("defName")?.Value=="NW_Survivor" &&
+    d.Descendants("nodeClass").Any(x=>x.Value=="Nightwatch.SurvivorNode")),"survivor renderer");
 var kinds=defs.Where(d=>d.Name=="PawnKindDef").ToArray();
 Check(defs.Single(d=>(string)d.Element("defName")=="NW_Dead").Descendants("li")
     .Any(li=>(string)li.Attribute("Class")=="Nightwatch.RisenStage"),"animal traits stage");
 foreach(var race in new[]{"NW_Serpent","NW_Chitin"})
     Check(defs.Single(d=>(string)d.Element("defName")==race).Descendants("capacities").Single().Value==
         (race=="NW_Serpent"?"ToxicBite":"Bite"),race+" bite type");
-foreach(var name in Rules.Mutants)
+var mutantSprites=new HashSet<string>();
+foreach(var name in Rules.Mutants.Concat(Rules.Bosses))
+{
     Check(kinds.Any(k=>k.Element("defName")?.Value=="NW_"+name && k.Element("race")?.Value=="NW_Risen"),"mutant kind "+name);
+    foreach(string side in new[]{"north","south","east","west"})
+    {
+        var file=$"{root}/Textures/Nightwatch/{name}_{side}.png";
+        Check(File.Exists(file),"mutant art "+name+" "+side);
+        Check(mutantSprites.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))),
+            "repeated mutant art "+name+" "+side);
+    }
+}
 var beasts=kinds.Where(k=>k.Element("race")?.Value is not ("NW_Risen" or "NW_Returned")).ToArray();
 var ids=kinds.Select(k=>k.Element("defName").Value).ToHashSet(StringComparer.Ordinal);
 var species=beasts.Where(k=>k.Element("defName").Value.StartsWith("NW_Animal_",StringComparison.Ordinal)).ToArray();
@@ -165,7 +208,9 @@ if(args.Contains("--release"))
     var meta=reader.GetMetadataReader();
     var types=meta.TypeDefinitions.Select(h=>meta.GetString(meta.GetTypeDefinition(h).Name)).ToHashSet();
     foreach(var required in new[]{"FortressOverlay","Alert_FortressOpen","Alert_FortressConfirm",
-        "WatchPanel","Alert_NextHorde","ZombieFactor","ResetSnare","Evacuate","QuietWait"})
+        "SoundField","ShotNoise","HorseshoeGame","Approach","Readiness",
+        "WatchPanel","Alert_NextHorde","ZombieFactor","ResetSnare","Evacuate","QuietWait",
+        "RewardWindow","NightReward","RewardPack","SurvivorLook","SurvivorNode","SurvivorWorker"})
         Check(types.Contains(required),"release includes "+required);
     Check(!meta.MethodDefinitions.Any(h=>meta.GetString(meta.GetMethodDefinition(h).Name).Contains("Probe")),"test code excluded");
     Check(meta.AssemblyReferences.All(h=>!meta.GetString(meta.GetAssemblyReference(h).Name).Contains("Harmony")),"standalone");

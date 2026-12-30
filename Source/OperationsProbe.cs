@@ -28,6 +28,9 @@ public partial class WatchGame
             }
             var snare=Place(NW.Def<ThingDef>("Snare"),center+IntVec3.North);
             snare.GetComp<FortDevice>().active=true;
+            var readiness=new Readiness();
+            readiness.Refresh(map);
+            Require(readiness.spent==1,"missing unassigned spent snare");
             var giver=(ResetSnare)NW.Def<WorkGiverDef>("ResetSnare").Worker;
             map.areaManager.Home[snare.Position]=true;
             settings.autoReset=false;
@@ -42,6 +45,8 @@ public partial class WatchGame
             for(int i=0;i<150;i++) Find.TickManager.DoSingleTick();
             Require(!snare.GetComp<FortDevice>().active,"reset not finished");
             var console=Place(NW.Def<ThingDef>("Console"),center+IntVec3.West*2);
+            readiness.Refresh(map);
+            Require(readiness.spent==0 && readiness.offline==1,"readiness after reset");
             watch.rally=center+IntVec3.South*2;
             Require(watch.SendToRally()==0,"unpowered console");
             console.GetComp<FortDevice>().Power.PowerOn=true;
@@ -53,6 +58,7 @@ public partial class WatchGame
             watch.MapComponentTick();
             var entry=watch.ProbeEntry;
             int queued=watch.ProbePending;
+            int first=watch.ProbeFirstRemaining;
             Require(watch.trackingHorde && queued>0,"no horde");
             foreach(var c in CellRect.WholeMap(map).EdgeCells)
                 if(c.InHorDistOf(entry,8)) map.fogGrid.Refog(CellRect.SingleCell(c));
@@ -62,10 +68,10 @@ public partial class WatchGame
                 Find.TickManager.DebugSetTicksGame(NW.Now+30);
                 watch.MapComponentTick();
             }
-            Require(watch.ProbeEntry!=entry && watch.ProbePending==queued,"redirect");
+            Require(watch.ProbeEntry!=entry && watch.ProbeFirstRemaining==first && watch.ProbePending<queued,"redirect");
             Find.TickManager.DebugSetTicksGame(NW.Now+30);
             watch.MapComponentTick();
-            Require(watch.ProbePending<queued,"stalled after redirect");
+            Require(watch.ProbeFirstRemaining<first,"stalled after redirect");
             var z=watch.Zombies.First();
             float speed=z.GetStatValue(StatDefOf.MoveSpeed), melee=z.GetStatValue(StatDefOf.MeleeDamageFactor);
             settings.speed=125;
@@ -86,6 +92,10 @@ public partial class WatchGame
                 new DamageWorker.DamageResult{totalDamageDealt=3});
             Require(!patient.health.hediffSet.hediffs.Any(h=>h is Fever),"zero infection setting");
             Fever.Infect(patient,patient.health.hediffSet.GetNotMissingParts().First(p=>p.def==BodyPartDefOf.Arm));
+            var local=patient.health.hediffSet.hediffs.OfType<Fever>().Single();
+            Require(!local.RequiresSerum,"amputation should still work");
+            Fever.Infect(patient,patient.RaceProps.body.corePart);
+            Require(local.RequiresSerum,"mixed infection needs serum");
             var cow=PawnGenerator.GeneratePawn(DefDatabase<PawnKindDef>.GetNamed("Cow"),Faction.OfPlayer);
             GenSpawn.Spawn(cow,center+IntVec3.South,map);
             Fever.Infect(cow,null);
@@ -114,6 +124,14 @@ public partial class WatchGame
             Require(Find.WindowStack.IsOpen<WatchPanel>(),"watch panel closed");
             ScreenshotTaker.TakeNonSteamShot("Watch");
         }
+        if(n==66)
+        {
+            Messages.Clear();
+            watch.fort.First(d=>d.Snare).active=true;
+            watch.fort.First(d=>d.Console).Power.PowerOn=false;
+            Find.WindowStack.WindowOfType<WatchPanel>().ShowReadiness();
+        }
+        if(n==78) ScreenshotTaker.TakeNonSteamShot("Readiness");
         if(n==85)
         {
             Find.WindowStack.WindowOfType<WatchPanel>().Close();

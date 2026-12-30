@@ -18,7 +18,25 @@ The storyteller selector uses `MaraLarge.png` for the 580 × 620 panel and `Mara
 
 `Source/Artwork.cjs` also runs `Source/MutantArt.cjs` to draw the mutants, legacy animal figures and generic Stray. Run `node Source/Bestiary.cjs` to regenerate Animals.xml, the 460 species sprites and both animal preview sheets. Add `--preview` to refresh just the sheets. Edit the species list in Bestiary.cjs and the drawing routines in AnimalArt.cjs. The release checks compare the mappings with animal definitions in the installed game data.
 
+Run `node Source/LimbArt.cjs` with the same resvg dependency to regenerate the artwork in `Nightwatch/1.7/Textures/Nightwatch/Parts`. The renderer uses the eyes, neck and wound details. The older limb and sleeve sprites are unused. The game supplies the pawn's own head, hair, torso and worn apparel graphics at runtime.
+
 ## Developer-only game probes
+
+Use `-nw-xenotypes -nw-display` without `-Headless` in an isolated Biotech profile. The test generates a colonist for each loaded XenotypeDef plus a mixed-gene pawn. It saves once with the infected corpses and again after they rise. It compares the graphics on both reloads and checks clothing and gene layers against the matrices and materials used by the renderer. See XenoLiving and XenoRisen0 through XenoRisen3 in Screenshots.
+
+Use `-nw-looks -nw-display` without `-Headless` in the isolated test profile. Compare Alive, Risen0 through Risen3, LiveLoss and Injuries in Screenshots. The probe uses a temporary close zoom, tests the actual vest and helmet through two reloads, then checks corpse stripping, sunlight and shelter. The test build and profile setup are described below.
+
+Use `-nw-looks -nw-old` with a pre-update disposable save named `Before.rws` in the profile's Saves folder. The fixture needs a partly spawned wave, a headless returned pawn and one more infected human corpse waiting to rise. The probe upgrades the save, reanimates the waiting corpse and verifies two reloads.
+
+Use `-nw-crowd -nw-display` without `-Headless` for paused graphical measurements at 300, 500, 1,000 and 1,500 zombies. The probe records 120 frames at camera sizes 24 and 12 and saves screenshots. Use `-nw-load` separately for a running simulation with late-wave outfits.
+
+Use `-nw-hearing` for an isolated workshop with a shutter and multiple wall materials. The test compares sound paths, checks the ranged weapon callback, verifies memory and pursuit, then saves a blocked horde. It reopens the edges after load and tests the dawn tracker. Add `-nw-shots` to `-nw-scale` to emit a gunshot every 15 ticks during the night sample.
+
+Use `-nw-scale` for short stress tests in a single map with a sealed shelter. The probe places each crowd together, times 240 siege ticks and 240 ticks after dawn, then clears the test attackers. Repeat runs to see variation across maps. For actual edge arrivals, use `-nw-mass` for 500 and `-nw-mass -nw-full` for 1,500. These use the threat budget of 35 colonists at 300,000 wealth on night 175 and a forced Conductor. They run the normal queue, reload and lower the limit to 10.
+
+Run `-nw-apocalypse` for the new ability, save and boss checks. Use `node Source/Artwork.cjs --mutants` to regenerate just the 60 new sprites. Use `node Source/Roster.cjs` for the illustrated guide in Dist. Both use the same local resvg dependency as the other artwork.
+
+Use `-nw-rewards` in the disposable quicktest profile described below to check the reward catalog, night boundaries, sunlight, deferred offers, reloads and pod deliveries. Add `-nw-display` without `-Headless` to capture the reward window and Watch tab. For `-nw-rewards -nw-old`, put a copy of a pre-reward Operations probe save in the test profile as `OldHorde.rws`. It must be on night 7 with live zombies and arrivals pending.
 
 The siren is included in the mod. Run `node Source/Siren.cjs` from the project root to regenerate the two-second WAV file.
 
@@ -46,4 +64,4 @@ The probes are guarded by `NW_TEST`. Run `dotnet build Source -c Release -p:Defi
 
 Use the game's `-savedatafolder` argument to isolate the profile under `.work`. The harness requires both `-quicktest` and `-nw-verify` and a save path containing `.work`. It creates test pawns, changes time, writes disposable saves and shuts down the game. Never point it at a real colony.
 
-Use `-Headless -NoCrashDialog` with those flags. Add `-nw-cycle` to step through the schedule and disease deadlines, or `-nw-day` to test shelter and corpse exposure. Use `-nw-raid` to save and reload a grouped wave, check an injured headless colonist with a bionic arm, compare damage at two wealth levels and force the blocked-corner fallback. A separate run with `-nw-sites -nw-travel -nw-reload` exercises ruins, the serum quest, burial, caravans and serialization. Look for NWTEST lines in Player.log. The probe can shorten deadlines and skips whole parts of the day to isolate specific behaviors. Rebuild with **Build.ps1** before playing or distributing.
+Use `-Headless -NoCrashDialog` with those flags. Add `-nw-cycle` to step through the schedule and disease deadlines, or `-nw-day` to test shelter and corpse exposure. Use `-nw-raid` to save and reload a horde with three approaches, check an injured headless colonist with a bionic arm, compare damage at two wealth levels and force the blocked-corner fallback. A separate run with `-nw-sites -nw-travel -nw-reload` exercises ruins, the serum quest, burial, caravans and serialization. Look for NWTEST lines in Player.log. The probe can shorten deadlines and skips whole parts of the day to isolate specific behaviors. Rebuild with **Build.ps1** before playing or distributing.

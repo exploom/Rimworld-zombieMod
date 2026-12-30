@@ -246,6 +246,10 @@ public partial class WatchGame
         Require(gate.Door.Open && group.openOrders==1 && group.unpoweredOrders==1 &&
             !group.Pending && group.NeedsClosure(gate) && overlay.offline.Single()==gate.parent.Position,
             "lost offline closure warning");
+        var readiness=new Readiness();
+        readiness.Refresh(map);
+        Require(readiness.open==1 && readiness.issues.Count(x=>x.building==gate.parent)==1,
+            "blocked, unpowered shutter counted twice");
         sensor.Power.PowerOn=false;
         group.Scan(watch);
         Require(!group.signal && group.openOrders==1 && gate.closeOrdered,"lost explicit closure on sensor failure");
@@ -254,6 +258,8 @@ public partial class WatchGame
         sensor.Power.PowerOn=true;
         Require(group.openOrders==0 && !gate.Door.Open && !gate.Door.PawnCanOpen(operatorPawn),"failed to seal "+gate.Status+
             " "+group.Status+" "+string.Join(",",gate.parent.Position.GetThingList(map)));
+        readiness.Refresh(map);
+        Require(!readiness.issues.Any(x=>x.building==gate.parent),"repaired shutter still flagged");
         enemy.DeSpawn();
         group.Scan(watch);
         Require(!group.alarm && !spikes.Raised && !gate.Door.Open && !lamp.ShouldBeLitNow(),"failed reset");

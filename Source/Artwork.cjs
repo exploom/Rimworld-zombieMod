@@ -11,6 +11,7 @@ function sprite(name,body){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100" stroke="'+ink+'" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
  fs.writeFileSync(dir+name+'.png',new Resvg(svg).render().asPng());
 }
+if(process.argv.includes('--mutants')) return require('./MutantArt.cjs')({sprite,fill,dot,line,ink,expandedOnly:true});
 const plate=box(5,9,90,82,dk,8)+box(10,12,80,64,grey,4)+line('M16 18H84',silver,3);
 const bolts=[[18,22],[82,22],[18,66],[82,66]].map(([x,y])=>dot(x,y,3,silver,2)).join('');
 const boards=row(5,i=>box(4+i*18,9,19,82,i%2?oak:teak,3,3));

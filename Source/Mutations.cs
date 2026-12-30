@@ -22,7 +22,7 @@ public partial class Risen
         "NW_Animal_Thrumbo" or "NW_Animal_AlphaThrumbo" => "Its dense hide and massive frame still resist damage. Its bite spreads gray fever. Sunlight burns it.",
         "NW_Animal_Cobra" => "Its venomous bite causes toxic buildup and spreads gray fever.",
         _ when NW.Beast(pawn) => "This animal has risen. Its bites spread gray fever to people and animals. Direct sunlight burns it.",
-        _ => base.Description
+        _ => MutantTip(pawn.kindDef.defName) ?? base.Description
     };
 
     void Scream(WatchMap watch)
@@ -33,7 +33,7 @@ public partial class Risen
             if (!human.RaceProps.Humanlike || human.Downed || !human.Position.InHorDistOf(pawn.Position,14) ||
                 !GenSight.LineOfSight(pawn.Position,human.Position,pawn.Map)) continue;
             nextScream=NW.Now+Rules.Hour;
-            watch.Noise(human.Position,32);
+            watch.Noise(pawn.Position,32);
             FleckMaker.Static(pawn.Position,pawn.Map,FleckDefOf.PsycastAreaEffect,3f);
             DefDatabase<SoundDef>.GetNamed("Pawn_Warg_Angry").PlayOneShot(pawn);
             Messages.Message("A screamer has alerted the nearby dead!",pawn,MessageTypeDefOf.ThreatSmall,false);
@@ -45,8 +45,11 @@ public partial class Risen
     {
         base.Notify_PawnDied(dinfo,culprit);
         if (pawn.Corpse is not {Spawned:true} body) return;
+        DropDetached();
         if (pawn.kindDef.defName=="NW_Burster")
             body.Map.GetComponent<WatchMap>().ArmBurster(body);
+        else if(pawn.kindDef.defName=="NW_Smoker")
+            GenExplosion.DoExplosion(body.Position,body.Map,3.9f,DamageDefOf.Smoke,pawn,0,postExplosionGasType:GasType.BlindSmoke);
         else if (NW.Beast(pawn)) AnimalDeath(body);
     }
 }

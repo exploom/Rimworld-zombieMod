@@ -22,7 +22,7 @@
     <defName>NW_Feral</defName><label>undead predator</label>
     <description>A quick, hungry animal raised by gray fever. Its bite can turn other animals and infect people.</description>
     <statBases><MoveSpeed>4.5</MoveSpeed></statBases>
-    <race><body>QuadrupedAnimalWithPawsAndTail</body><baseBodySize>0.68</baseBodySize><baseHealthScale>0.48</baseHealthScale></race>
+    <race><renderTree>Animal</renderTree><body>QuadrupedAnimalWithPawsAndTail</body><baseBodySize>0.68</baseBodySize><baseHealthScale>0.48</baseHealthScale></race>
   </ThingDef>
   <ThingDef ParentName="NW_FeralBase">
     <defName>NW_Mauler</defName><label>large undead predator</label>

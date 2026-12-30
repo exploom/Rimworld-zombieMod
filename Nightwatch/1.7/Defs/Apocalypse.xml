@@ -1,0 +1,120 @@
+<Defs>
+  <HediffDef>
+    <defName>NW_Clung</defName><label>clinging slime</label>
+    <description>A clinger has left sticky strands on the legs. Movement slows for a few seconds.</description>
+    <hediffClass>HediffWithComps</hediffClass><initialSeverity>1</initialSeverity>
+    <comps><li Class="HediffCompProperties_Disappears"><disappearsAfterTicks>240</disappearsAfterTicks></li></comps>
+    <stages><li><statFactors><MoveSpeed>0.6</MoveSpeed></statFactors></li></stages>
+  </HediffDef>
+  <HediffDef>
+    <defName>NW_Alpha</defName><label>horde leader</label>
+    <description>Layers of hardened flesh protect this oversized mutant.</description>
+    <isBad>false</isBad><initialSeverity>1</initialSeverity>
+    <stages><li><statFactors><IncomingDamageFactor>0.27</IncomingDamageFactor><MeleeDamageFactor>1.6</MeleeDamageFactor><MoveSpeed>0.85</MoveSpeed></statFactors></li></stages>
+  </HediffDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Clinger</defName><label>risen clinger</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Clinger</texPath><drawSize>1.55</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Clinger</texPath><drawSize>1.55</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Shade</defName><label>risen shade</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Shade</texPath><drawSize>1.48</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Shade</texPath><drawSize>1.48</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Sapper</defName><label>risen sapper</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Sapper</texPath><drawSize>1.68</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Sapper</texPath><drawSize>1.68</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Thornback</defName><label>risen thornback</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Thornback</texPath><drawSize>1.73</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Thornback</texPath><drawSize>1.73</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Feeder</defName><label>risen feeder</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Feeder</texPath><drawSize>1.64</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Feeder</texPath><drawSize>1.64</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Vaulter</defName><label>risen vaulter</label><race>NW_Risen</race><combatPower>58</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Vaulter</texPath><drawSize>1.57</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Vaulter</texPath><drawSize>1.57</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Spitter</defName><label>risen spitter</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Spitter</texPath><drawSize>1.59</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Spitter</texPath><drawSize>1.59</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Husk</defName><label>risen husk</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Husk</texPath><drawSize>1.5</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Husk</texPath><drawSize>1.5</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Smoker</defName><label>risen smoker</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Smoker</texPath><drawSize>1.7</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Smoker</texPath><drawSize>1.7</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Hooktongue</defName><label>risen hooktongue</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Hooktongue</texPath><drawSize>1.67</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Hooktongue</texPath><drawSize>1.67</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Static</defName><label>risen static</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Static</texPath><drawSize>1.62</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Static</texPath><drawSize>1.62</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Sunscar</defName><label>risen sunscar</label><race>NW_Risen</race><combatPower>78</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Sunscar</texPath><drawSize>1.66</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Sunscar</texPath><drawSize>1.66</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Ram</defName><label>the ram</label><race>NW_Risen</race><combatPower>240</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Ram</texPath><drawSize>2.4</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Ram</texPath><drawSize>2.4</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Conductor</defName><label>the conductor</label><race>NW_Risen</race><combatPower>240</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Conductor</texPath><drawSize>2.18</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Conductor</texPath><drawSize>2.18</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+  <PawnKindDef ParentName="NW_RisenKind">
+    <defName>NW_Broodmother</defName><label>the broodmother</label><race>NW_Risen</race><combatPower>240</combatPower>
+    <lifeStages Inherit="False"><li>
+      <bodyGraphicData><texPath>Nightwatch/Broodmother</texPath><drawSize>2.35</drawSize></bodyGraphicData>
+      <dessicatedBodyGraphicData><texPath>Nightwatch/Broodmother</texPath><drawSize>2.35</drawSize></dessicatedBodyGraphicData>
+    </li></lifeStages>
+  </PawnKindDef>
+</Defs>

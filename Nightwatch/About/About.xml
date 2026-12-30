@@ -4,7 +4,13 @@
   <packageId>nightwatch.seventhnight</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
   <loadAfter><li>Ludeon.RimWorld</li><li>CETeam.CombatExtended</li><li>VanillaExpanded.VFEArchitect</li><li>VanillaExpanded.VFESecurity</li></loadAfter>
-  <description>Choose Mara Nightwatch as storyteller to begin. Two safe nights, then waves of the dead. On every seventh night the survivors converge on your colony. Find serum in abandoned hospitals, brace your doors and keep the dead out of the shade.
+  <description>Choose Mara Nightwatch as storyteller to begin. Two safe nights, then waves of the dead. Every seventh night a horde arrives from up to three directions. Stay out of sight. Zombies follow sounds through open doors and can break through walls to investigate gunfire. Find serum in abandoned hospitals, brace your doors and keep the dead out of the shade.
+
+Waves grow with your settlement and ease off after losses. Adjust the population limit from 10 to 1,500 in Nightwatch settings. Watch for 20 mutant types, including three bosses that can lead the seventh-night horde.
+
+Recognize fallen colonists by their faces, hair, clothing and xenotype features. Strip armor before a body rises, or face it in combat. Recover surviving gear before the sun burns the remains.
+
+Clear every zombie before the next dusk to earn a choice of rewards. Every seventh night offers four choices with at least one Good or better. Open Watch to set a drop spot or claim saved rewards.
 
 Build wooden snares under Security. Research Mechanical defenses for retractable spikes and shutters, or Automated security to link sensors and UV lights. Complete both projects to coordinate lockdowns from a security console.
 

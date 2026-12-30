@@ -11,7 +11,8 @@ namespace Nightwatch;
 public class Options : ModSettings
 {
     public bool mechs, insects;
-    public int limit = 100;
+    public int limit = Rules.DefaultLimit;
+    internal static bool readingDefaults;
     public int mutantPercent = 3;
     public int damage = 100, speed = 100, infection = 100, sunlight = 100;
     public bool autoReset = true;
@@ -25,7 +26,9 @@ public class Options : ModSettings
     {
         Scribe_Values.Look(ref mechs, "mechs");
         Scribe_Values.Look(ref insects, "insects");
-        Scribe_Values.Look(ref limit, "limit", 100);
+        // Old saves omitted the value when it was 100. Always write it now.
+        Scribe_Values.Look(ref limit, "limit", readingDefaults ? Rules.DefaultLimit : 100, true);
+        limit=Math.Clamp(limit,10,Rules.MaxLimit);
         Scribe_Values.Look(ref mutantPercent, "mutantPercent", 3);
         Scribe_Values.Look(ref damage, "nwDamage",100);
         Scribe_Values.Look(ref speed, "nwSpeed",100);
@@ -42,7 +45,12 @@ public class WatchMod : Mod
     public static Options defaults;
     Vector2 scroll;
     float height=820;
-    public WatchMod(ModContentPack pack) : base(pack) => defaults = GetSettings<Options>();
+    public WatchMod(ModContentPack pack) : base(pack)
+    {
+        Options.readingDefaults=true;
+        try { defaults=GetSettings<Options>(); }
+        finally { Options.readingDefaults=false; }
+    }
     public override string SettingsCategory() => "Nightwatch";
     public override void DoSettingsWindowContents(Rect rect)
     {
@@ -55,12 +63,14 @@ public class WatchMod : Mod
         ui.Label(game == null ? "Mara Nightwatch  /  Defaults for new campaigns" : "Mara Nightwatch  /  This save");
         ui.GapLine();
         ui.Label($"Incoming wave limit per settlement: {opt.limit} zombies");
-        opt.limit = (int)Math.Round(ui.Slider(opt.limit, 10, 300) / 5f) * 5;
+        opt.limit = (int)Math.Round(ui.Slider(opt.limit, 10, Rules.MaxLimit) / 5f) * 5;
+        if(ui.ButtonText("Reset population limit to 500")) opt.limit=Rules.DefaultLimit;
+        if(opt.limit>500) ui.Label("Large hordes can slow combat. Lower the limit to reduce future arrivals.");
         ui.Label("Includes survivors under cover. Infected people and animals can rise above this limit.");
         ui.Gap();
         ui.Label($"Mutant chance in waves and ruins: {opt.mutantPercent}%");
         opt.mutantPercent = (int)Math.Round(ui.Slider(opt.mutantPercent,0,10));
-        ui.Label("Beast hunters and infected animals can spread an outbreak across the map. Zero stops new mutants.");
+        ui.Label("Every seventh night has a separate 30% boss chance. Zero disables all new mutants and bosses.");
         ui.GapLine();
         int Adjust(string name,int value,int min,int max)
         {
@@ -106,14 +116,14 @@ public static class NW
     public static T Def<T>(string id) where T:Def => DefDatabase<T>.GetNamed("NW_" + id);
     public static bool Undead(Pawn p) => p?.RaceProps?.thinkTreeMain?.defName=="NW_Hunt";
     public static bool Beast(Pawn p) => Undead(p) && p.def.defName is not ("NW_Risen" or "NW_Returned");
-    public static string ArrivalKind() => Rules.ArrivalKind(Game.settings.mutantPercent,Rand.Range(0,100*Rules.Mutants.Length));
+    public static string ArrivalKind() => Rules.ArrivalKind(Game.settings.mutantPercent,Rand.Range(0,100*Rules.Slots));
     public static string AnimalKind(string race) =>
         Rules.AnimalKind(race,id=>DefDatabase<PawnKindDef>.GetNamedSilentFail(id)!=null);
     public static Risen State(Pawn p) => p.health.hediffSet.GetFirstHediffOfDef(Def<HediffDef>("Dead")) as Risen;
     public static void Letter(string title, string text, LookTargets where, bool danger=false)
         => Find.LetterStack.ReceiveLetter(title, text, danger ? LetterDefOf.ThreatBig : LetterDefOf.NeutralEvent, where);
     public static Pawn Spawn(Map map, IntVec3 at, string name = null, bool assault = false, Pawn former = null,
-        float wealth = 0, string kind = "Risen")
+        float wealth = 0, string kind = "Risen", int waveNight = 0)
     {
         if (former != null)
             kind = former.RaceProps.Animal ? AnimalKind(former.def.defName) : Remains.Headless(former) ? "Headless" : "Returned";
@@ -131,8 +141,10 @@ public static class NW
             if (fragility > 0.001f) z.health.AddHediff(Def<HediffDef>("Frail")).Severity = fragility;
             if (former == null) state.RandomizeBody();
             if (kind is "Brute" or "Runner") z.health.AddHediff(Def<HediffDef>(kind));
+            if (state.Boss) z.health.AddHediff(Def<HediffDef>("Alpha"));
         }
         if (former!=null) Remains.Inherit(former,z);
+        if (Risen.Person(z)) state.Dress(former,map,at,waveNight);
         return (Pawn)GenSpawn.Spawn(z, at, map, Rot4.Random);
     }
 }
@@ -216,6 +228,29 @@ public partial class WatchMap : MapComponent
     public int night;
     int lastHour = -1, pending, nextSite, lastRescue = -999999;
     IntVec3 waveEntry = IntVec3.Invalid;
+    string queuedBoss;
+    int packRemaining;
+    // The queued name is consumed once. A reload never rolls for a second boss.
+    void PlanBoss(int roll)
+    {
+        queuedBoss=null;
+        packRemaining=0;
+        if(!Rules.Horde(night) || !Rules.BossRoll(night,NW.Game.settings.mutantPercent,pending,
+            Zombies.Any(p=>NW.State(p)?.Boss==true),roll)) return;
+        queuedBoss=Rules.Bosses.RandomElement();
+    }
+    void SpawnArrival(IntVec3 cell)
+    {
+        if(NW.Game.settings.mutantPercent==0) { queuedBoss=null; packRemaining=0; }
+        string kind=queuedBoss ?? (packRemaining>0 ? NW.AnimalKind("Husky") : NW.ArrivalKind());
+        NW.Spawn(map,cell,assault:true,wealth:waveWealth,kind:kind,waveNight:night);
+        if(queuedBoss!=null)
+        {
+            if(kind=="Broodmother") packRemaining=Math.Min(4,pending-1);
+            queuedBoss=null;
+        }
+        else if(packRemaining>0) packRemaining--;
+    }
     float waveWealth;
     bool monitoring;
     public readonly List<Defense> devices = new();
@@ -230,9 +265,13 @@ public partial class WatchMap : MapComponent
         Scribe_Values.Look(ref pending,"pending");
         Scribe_Values.Look(ref waveEntry,"waveEntry",IntVec3.Invalid);
         Scribe_Values.Look(ref waveWealth,"waveWealth");
+        Scribe_Values.Look(ref queuedBoss,"nwBoss");
+        Scribe_Values.Look(ref packRemaining,"nwPack");
+        SaveApproaches();
         SaveBursters();
         SaveFortress();
         SaveOperations();
+        SaveRewards();
         Scribe_Values.Look(ref nextSite,"nextSite");
         Scribe_Values.Look(ref lastRescue,"lastRescue",-999999);
     }
@@ -257,6 +296,7 @@ public partial class WatchMap : MapComponent
         int now = NW.Now;
         if (now%30 != 0) return;
         TickFortress();
+        ExpireBarriers();
         TickBursters();
         if (trackingHorde && (!Rules.Night(GenLocalDate.HourInteger(map)) || !map.IsPlayerHome || !NW.Active))
             FinishHorde();
@@ -266,6 +306,7 @@ public partial class WatchMap : MapComponent
         {
             monitoring = false;
             pending = 0;
+            ResetRewardProgress();
             return;
         }
         int hour = GenLocalDate.HourInteger(map);
@@ -289,30 +330,11 @@ public partial class WatchMap : MapComponent
             }
             if (hour == 12 && night > 2 && !Rules.Horde(night+1) && !Rules.Horde(night)) Encounter();
         }
-        if (pending <= 0) return;
-        pending = Math.Min(pending, NW.Game.settings.limit-Count);
-        if (pending <= 0) { pending = 0; return; }
-        // Saves made before grouped raids have a queue but no entry point.
-        if (!waveEntry.IsValid && !ChooseEntry()) return;
-        int before = pending;
-        int batch = Math.Min(8,pending);
-        var bounds = CellRect.WholeMap(map);
-        foreach (var cell in GenRadial.RadialCellsAround(waveEntry,8,true))
-        {
-            if (!bounds.IsOnEdge(cell) || !CanEnter(cell)) continue;
-            NW.Spawn(map,cell,assault:true,wealth:waveWealth,kind:NW.ArrivalKind());
-            pending--;
-            if (trackingHorde) arrivals++;
-            if (--batch == 0) break;
-        }
-        CheckEntry(before);
+        CheckRewards(hour);
+        if(pending>0) AdmitWave();
     }
     bool CanEnter(IntVec3 c) => c.Standable(map) && !c.Fogged(map) &&
         c.GetFirstPawn(map)==null && map.reachability.CanReachColony(c);
-    bool ChooseEntry() =>
-        CellFinder.TryFindRandomEdgeCellWith(c => Rules.NearCorner(c.x,c.z,map.Size.x,map.Size.z)
-            && CanEnter(c), map, 0f, out waveEntry) ||
-        CellFinder.TryFindRandomEdgeCellWith(CanEnter, map, 0f, out waveEntry);
 
     void Dusk()
     {
@@ -320,24 +342,24 @@ public partial class WatchMap : MapComponent
         blockedTicks = 0;
         if (Rules.Horde(night)) BeginHorde();
         int count = Count;
+        if (count>0) eligibleNight=night;
         waveWealth = map.PlayerWealthForStoryteller;
         pending = Rules.Wave(night,map.mapPawns.FreeColonistsSpawnedCount,NW.Game.settings.limit,count,
             Math.Clamp(Find.Storyteller.difficulty.threatScale,0.3f,2.5f),waveWealth);
-        waveEntry = IntVec3.Invalid;
-        if (pending > 0 && !ChooseEntry()) pending = 0;
+        PlanBoss(Rules.Horde(night) ? Rand.Range(0,100) : 100);
+        PlanApproaches();
         foreach (Pawn p in Zombies)
             if (NW.State(p) is Risen z)
                 z.assault = !Rules.Rest(night) && night >= 3;
         string header = $"Night {night}  /  ";
         string label = header + (night<3 ? "Preparation" : Rules.Rest(night) ? "Recovery" :
             Rules.Horde(night) ? "The seventh night" : "Nightfall");
-        string incoming = pending > 0 ?
-            $"{pending} incoming from the {Rules.Approach(waveEntry.x,waveEntry.z,map.Size.x,map.Size.z)}." :
-            "No new arrivals.";
         string msg = night<3 ? "No wave tonight. Fortify your doors." :
             Rules.Rest(night) ? "No new wave. Survivors roam and can still detect you." :
-            $"{incoming} {count} already on the map. Stay clear of the wounded and hold until sunrise.";
-        var target = new TargetInfo(waveEntry.IsValid ? waveEntry : map.Center,map);
+            $"{Incoming} {count} already on the map. Stay clear of the wounded and hold until sunrise.";
+        var target=approaches.Count==0 ? new LookTargets(map.Center,map) :
+            new LookTargets(approaches.Select(a=>new TargetInfo(a.entry,map)));
+        if(queuedBoss!=null) msg+="\n\nBoss sighted: "+NW.Def<PawnKindDef>(queuedBoss).LabelCap+". "+Risen.MutantTip("NW_"+queuedBoss);
         if (Rules.Horde(night)) NW.Letter(label,msg,target,true);
         else if (pending > 0) Messages.Message(label+" — "+msg,target,MessageTypeDefOf.ThreatSmall,false);
         else Messages.Message(label+" — "+msg,MessageTypeDefOf.NeutralEvent,false);

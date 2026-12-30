@@ -338,7 +338,8 @@ public partial class WatchGame
             int i=0;
             foreach(var kind in Rules.Mutants)
             {
-                var p=NW.Spawn(map,origin+IntVec3.East*(i++*2),kind:kind,assault:true);
+                var p=NW.Spawn(map,origin+new IntVec3(i%6*2,0,i/6*3),kind:kind,assault:true);
+                i++;
                 Note($"{kind} speed {p.GetStatValue(StatDefOf.MoveSpeed)} damage taken {p.GetStatValue(StatDefOf.IncomingDamageFactor)} melee {p.GetStatValue(StatDefOf.MeleeDamageFactor)}");
             }
             var hunter=Kind("BeastHunter");

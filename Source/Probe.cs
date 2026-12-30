@@ -15,6 +15,7 @@ public partial class WatchGame
     bool heard;
     Corpse exposed, sheltered, humanBody;
     static IntVec3 savedEntry;
+    static IntVec3[] savedApproaches;
     static int savedPending;
     static string savedBodies;
     static void Require(bool ok,string what)
@@ -36,11 +37,12 @@ public partial class WatchGame
             watch.ProbeWaves();
             watch.MapComponentTick();
             savedEntry=watch.ProbeEntry;
+            savedApproaches=watch.ProbeApproaches;
             savedPending=watch.ProbePending;
             savedBodies=Bodies();
             Note($"First batch {Raiders().Length} at {savedEntry}, pending {savedPending}, bodies {savedBodies}");
-            Require(Raiders().Length is >0 and <=8 && Raiders().All(p=>p.Position.OnEdge(map) &&
-                p.Position.InHorDistOf(savedEntry,8) && NW.State(p).assault),"scattered arrivals");
+            Require(savedApproaches.Length==3 && Raiders().Length is >0 and <=8 && Raiders().All(p=>p.Position.OnEdge(map) &&
+                savedApproaches.Any(c=>p.Position.InHorDistOf(c,8)) && NW.State(p).assault),"scattered arrivals");
             var victim=PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist,Faction.OfPlayer);
             victim.health.Reset();
             GenSpawn.Spawn(victim,CellFinder.RandomClosewalkCellNear(map.Center,map,18),map);
@@ -62,7 +64,8 @@ public partial class WatchGame
         if(n==0)
         {
             initialTime=NW.Now;
-            Require(watch.ProbeEntry==savedEntry && watch.ProbePending==savedPending && savedBodies==Bodies(),"changed on load");
+            Require(watch.ProbeEntry==savedEntry && watch.ProbePending==savedPending && savedBodies==Bodies()
+                && savedApproaches.SequenceEqual(watch.ProbeApproaches),"changed on load");
             var returned=map.mapPawns.AllPawnsSpawned.Single(p=>p.kindDef.defName=="NW_Headless");
             var set=returned.health.hediffSet;
             var verbs=returned.meleeVerbs.GetUpdatedAvailableVerbsList(false);
@@ -78,7 +81,7 @@ public partial class WatchGame
             var speeds=wave.Select(p=>p.GetStatValue(StatDefOf.MoveSpeed)).ToArray();
             var missing=wave.SelectMany(p=>p.health.hediffSet.GetMissingPartsCommonAncestors()).ToArray();
             Note($"Raid {wave.Length} pending {watch.ProbePending} speed {speeds.Min()} to {speeds.Max()} damage factor {wave[0].GetStatValue(StatDefOf.IncomingDamageFactor)} missing {string.Join(",",missing.Select(h=>h.Part.Label))} attacking {wave.Count(p=>p.CurJobDef==JobDefOf.AttackMelee)}");
-            Require(watch.ProbePending==0 && wave.All(p=>!p.Downed && p.Position.InHorDistOf(savedEntry,40)) &&
+            Require(watch.ProbePending==0 && wave.All(p=>!p.Downed && savedApproaches.Any(c=>p.Position.InHorDistOf(c,40))) &&
                 speeds.Max()>speeds.Min() && missing.All(h=>!h.IsFresh),"raid movement");
             float Hit(float wealth)
             {
@@ -229,15 +232,20 @@ public partial class WatchGame
         if(elapsed>=380 && !heard)
         {
             heard=true;
-            foreach(var p in sunTests) Note(p.Name+" shade "+p.Position.Roofed(map)+" job "+p.CurJob+" hp "+p.health.summaryHealth.SummaryHealthPercent+" duty "+p.mindState.duty?.def);
-            Note("Gate HP "+startHP+" to "+gate.HitPoints+" sun "+sunTests[2].Position.InSunlight(map));
-            map.GetComponent<WatchMap>().Noise(sunTests[0].Position,5);
+            foreach(var p in sunTests)
+            {
+                if(!p.Spawned) {Note($"Day subject off map, dead={p.Dead}");continue;}
+                Note(p.Name+" shade "+p.Position.Roofed(map)+" job "+p.CurJob+" hp "+p.health.summaryHealth.SummaryHealthPercent+" duty "+p.mindState?.duty?.def);
+            }
+            Note("Gate HP "+startHP+" to "+gate.HitPoints+" sun "+(sunTests[2].Spawned && sunTests[2].Position.InSunlight(map)));
+            if(sunTests[0].Spawned) map.GetComponent<WatchMap>().Noise(sunTests[0].Position,5);
         }
         if(elapsed>=1100 || n>50000)
         {
             Note($"Corpses destroyed exposed {exposed.Destroyed}, roofed {sheltered.Destroyed}, human {humanBody.Destroyed}");
             Require(exposed.Destroyed && !sheltered.Destroyed && !humanBody.Destroyed,"corpse sunlight");
-            Note("Alert near "+NW.State(sunTests[0]).Awake+" far "+NW.State(sunTests[2]).Awake+" gate HP "+gate.HitPoints);
+            bool Alert(Pawn p)=>p.Spawned && NW.State(p)?.Awake==true;
+            Note("Alert near "+Alert(sunTests[0])+" far "+Alert(sunTests[2])+" gate HP "+gate.HitPoints);
             Note("DONE");step=-1;Root.Shutdown();
         }
         Find.TickManager.CurTimeSpeed=TimeSpeed.Superfast;
@@ -249,6 +257,14 @@ public partial class WatchGame
         {
             int n=step++;
             var map=Find.AnyPlayerHomeMap;
+            if(GenCommandLine.CommandLineArgPassed("nw-hearing")) {HearingProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-mass")) {MassProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-apocalypse")) {ApocalypseProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-scale")) {ScaleProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-xenotypes")) {XenotypeProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-looks")) {LookProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-crowd")) {DrawLoadProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-rewards")) {RewardProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-ops")) {OperationsProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-load")) {LoadProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-weeks")) {WeeksProbe(map,n); return;}
@@ -397,6 +413,8 @@ public partial class WatchMap
 {
     public int ProbePending=>pending;
     public IntVec3 ProbeEntry=>waveEntry;
+    public IntVec3[] ProbeApproaches=>approaches.Select(a=>a.entry).ToArray();
+    public int ProbeFirstRemaining=>approaches[0].remaining;
     public void ProbeWaves(){night=6;Dusk();Log.Message($"NWTEST wave {night} pending {pending}");}
     public void ProbeOffer(){ Offer(true,Rules.Course);Offer(false,0);Log.Message("NWTEST sites "+Find.WorldObjects.Sites.Count()+" rescue quests "+Find.QuestManager.QuestsListForReading.Count(q=>q.root?.defName=="NW_LastCall")); }
 }

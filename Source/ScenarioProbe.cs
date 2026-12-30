@@ -76,6 +76,51 @@ public partial class WatchGame
         Find.TickManager.DebugSetTicksGame(t-t%30);
     }
 
+    static readonly int[] ScaleCounts={300,500,1000,1500};
+    static string CrowdKind(int i) => i==0 ? Rules.Bosses[0] : i%30==29 ? Rules.Mutants[(i/30)%Rules.Mutants.Length] : "Risen";
+    void ScaleProbe(Map map,int n)
+    {
+        Find.TickManager.CurTimeSpeed=TimeSpeed.Paused;
+        var watch=map.GetComponent<WatchMap>();
+        if(n==0)
+        {
+            settings.limit=1500;
+            AtHour(map,21);
+            BuildProbeShelter(map);
+        }
+        // One map, one sealed base. Clear only test attackers between samples.
+        int count=ScaleCounts[phase/2];
+        if(phase%2==0)
+        {
+            AtHour(map,21);
+            var cells=GenRadial.RadialCellsAround(map.Center,48,false)
+                .Where(c=>!c.InHorDistOf(map.Center,14) && c.Standable(map) && !c.Fogged(map)
+                    && c.GetFirstPawn(map)==null).Take(count).ToArray();
+            Require(cells.Length==count,"scale cells");
+            Rand.PushState(9721);
+            try { for(int i=0;i<count;i++) NW.Spawn(map,cells[i],assault:true,kind:CrowdKind(i),waveNight:21); }
+            finally { Rand.PopState(); }
+            Note($"Scale ready {count}");
+        }
+        else AtHour(map,7);
+        elapsed.Restart();
+        double worst=0;
+        int slowest=0;
+        bool shots=GenCommandLine.CommandLineArgPassed("nw-shots") && phase%2==0;
+        for(int i=0;i<240;i++)
+        {
+            long before=Stopwatch.GetTimestamp();
+            if(shots && i%15==0) watch.Noise(map.Center,28);
+            Find.TickManager.DoSingleTick();
+            double ms=Stopwatch.GetElapsedTime(before).TotalMilliseconds;
+            if(ms>worst) { worst=ms; slowest=i; }
+        }
+        elapsed.Stop();
+        Note($"Scale {count} {(shots?"gunfire":phase%2==0?"siege":"dawn")} {elapsed.Elapsed.TotalMilliseconds/240:F2} ms/tick, {240/elapsed.Elapsed.TotalSeconds:F1} ticks/s, worst {worst:F1} ms at tick {slowest}, {watch.Count} active");
+        if(++phase%2==0) foreach(var z in watch.Zombies.ToArray()) z.Destroy();
+        if(phase==ScaleCounts.Length*2) { Note("DONE");step=-1;Root.Shutdown(); }
+    }
+
     void LoadProbe(Map map,int n)
     {
         var watch=map.GetComponent<WatchMap>();
@@ -89,7 +134,7 @@ public partial class WatchGame
                     !c.Fogged(map) && c.GetFirstPawn(map)==null && map.reachability.CanReachColony(c))
                 .Take(390).ToArray();
             Require(cells.Length==390,"not enough walkable cells");
-            for(int i=0;i<300;i++) NW.Spawn(map,cells[i],assault:true);
+                for(int i=0;i<300;i++) NW.Spawn(map,cells[i],assault:true,waveNight:21);
             Require(watch.Count==300,"wave population");
             for(int i=300;i<390;i++)
             {

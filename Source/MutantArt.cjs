@@ -1,5 +1,5 @@
 // Nightwatch silhouettes are drawn directly at game scale. South faces the player.
-module.exports=({sprite,fill,dot,line,ink})=>{
+module.exports=({sprite,fill,dot,line,ink,expandedOnly=false})=>{
  const bone='#f1d99b', blood='#8a3937', flesh='#9fa77b', dark='#425250', pale='#b4be90', hot='#ff6036', gold='#ffd862';
  const g=(svg,t)=>'<g transform="'+t+'">'+svg+'</g>', mirror=s=>g(s,'translate(100 0) scale(-1 1)');
  const both=s=>s+mirror(s), shade=(d,c)=>fill(d,c,0);
@@ -8,6 +8,8 @@ module.exports=({sprite,fill,dot,line,ink})=>{
  const angles=(name,front,side,rear)=>{
    for(const [face,art] of Object.entries({north:rear,east:side,south:front,west:mirror(side)})) sprite(name+'_'+face,art);
  };
+ require('./ApocalypseArt.cjs')({angles,fill,dot,line,eye,both,g,ink,tear});
+ if(expandedOnly) return;
  for(const type of ['Brute','Runner','Burster','Screamer','BeastHunter']){
   const brute=type==='Brute', run=type==='Runner', pop=type==='Burster', shriek=type==='Screamer', hunter=type==='BeastHunter';
   const jacket=brute?'#626a80':run?'#972f34':pop?'#426256':shriek?'#604768':'#816438';

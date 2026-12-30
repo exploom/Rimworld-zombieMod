@@ -7,7 +7,7 @@
     <statBases><MoveSpeed>2.65</MoveSpeed><MarketValue>0</MarketValue><ComfyTemperatureMin>-110</ComfyTemperatureMin><ComfyTemperatureMax>100</ComfyTemperatureMax><Wildness>1</Wildness><MeatAmount>0</MeatAmount><LeatherAmount>0</LeatherAmount><ToxicResistance>1</ToxicResistance><MeleeHitChance>0.85</MeleeHitChance></statBases>
     <tools><li><label>teeth</label><capacities><li>Bite</li></capacities><power>5.5</power><cooldownTime>2.15</cooldownTime><linkedBodyPartsGroup>Teeth</linkedBodyPartsGroup></li></tools>
     <race>
-      <body>Human</body><renderTree>Animal</renderTree><thinkTreeMain>NW_Hunt</thinkTreeMain>
+      <body>Human</body><renderTree>NW_Survivor</renderTree><thinkTreeMain>NW_Hunt</thinkTreeMain>
       <intelligence>Animal</intelligence><trainability>None</trainability><hasGenders>false</hasGenders>
       <baseBodySize>1</baseBodySize><baseHealthScale>0.75</baseHealthScale><foodType>None</foodType><baseHungerRate>0</baseHungerRate>
       <lifeExpectancy>100</lifeExpectancy><lifeStageAges><li><def>AnimalAdult</def><minAge>0</minAge></li></lifeStageAges>
@@ -15,6 +15,32 @@
       <soundMeleeHitPawn>Pawn_Melee_SmallScratch_HitPawn</soundMeleeHitPawn><soundMeleeHitBuilding>Pawn_Melee_SmallScratch_HitBuilding</soundMeleeHitBuilding><soundMeleeMiss>Pawn_Melee_SmallScratch_Miss</soundMeleeMiss>
     </race>
   </ThingDef>
+  <PawnRenderTreeDef>
+    <defName>NW_Survivor</defName>
+    <root Class="PawnRenderNodeProperties_Parent">
+      <tagDef>Root</tagDef>
+      <children>
+        <li>
+          <tagDef>Body</tagDef>
+          <nodeClass>Nightwatch.SurvivorNode</nodeClass>
+          <workerClass>Nightwatch.SurvivorWorker</workerClass>
+          <useRottenColor>true</useRottenColor>
+          <children>
+            <li>
+              <nodeClass>PawnRenderNode_AnimalPart</nodeClass>
+              <workerClass>PawnRenderNodeWorker_OverlayWounds</workerClass>
+              <overlayLayer>Body</overlayLayer><useGraphic>false</useGraphic><baseLayer>37</baseLayer>
+            </li>
+            <li>
+              <nodeClass>PawnRenderNode_AnimalPart</nodeClass>
+              <workerClass>PawnRenderNodeWorker_OverlayFirefoam</workerClass>
+              <overlayLayer>Body</overlayLayer><useGraphic>false</useGraphic><baseLayer>90</baseLayer>
+            </li>
+          </children>
+        </li>
+      </children>
+    </root>
+  </PawnRenderTreeDef>
   <ThingDef ParentName="NW_RisenBase">
     <defName>NW_Returned</defName><label>reanimated dead</label>
     <race><body>NW_ReturnedBody</body><baseHealthScale>1</baseHealthScale></race>

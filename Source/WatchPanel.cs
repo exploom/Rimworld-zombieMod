@@ -44,7 +44,13 @@ public sealed class Alert_NextHorde : Alert
 
 public sealed class WatchPanel : MainTabWindow
 {
-    public override Vector2 RequestedTabSize => new(754,500);
+    public override Vector2 RequestedTabSize => new(754,546);
+    readonly Readiness readiness=new();
+    bool defenses;
+#if NW_TEST
+    internal void ShowReadiness() { defenses=true; refresh=0; }
+#endif
+    int cursor,visible;
     readonly List<Fever> cases=new();
     Vector2 scroll;
     Map previous;
@@ -54,6 +60,7 @@ public sealed class WatchPanel : MainTabWindow
     {
         base.PreOpen();
         previous=null;
+        defenses=false;
     }
 
     internal void Refresh(WatchMap watch)
@@ -66,6 +73,8 @@ public sealed class WatchPanel : MainTabWindow
                 if(h is Fever f) cases.Add(f);
         }
         cases.Sort((a,b)=>a.Hours.CompareTo(b.Hours));
+        visible=watch.Zombies.Count(z=>watch.Trackable(z));
+        readiness.Refresh(watch.map);
         refresh=NW.Now+60;
     }
 
@@ -77,12 +86,55 @@ public sealed class WatchPanel : MainTabWindow
         GUI.color=old;
     }
 
+    public override void WindowUpdate()
+    {
+        base.WindowUpdate();
+        if(Find.CurrentMap?.GetComponent<WatchMap>() is WatchMap watch && watch.dropSpot.IsValid &&
+           WorldRendererUtility.DrawingMap) GenDraw.DrawTargetHighlight(watch.dropSpot);
+    }
+
+    void RewardBar(WatchMap watch,float w,float y)
+    {
+        int count=watch.rewards.Count;
+        if(count==0) Label(0,y+5,186,"No rewards pending");
+        else if(Widgets.ButtonText(new Rect(0,y,180,34),$"Rewards  ({count})"))
+        {
+            void Show(NightReward reward) => Find.WindowStack.Add(new RewardWindow(watch,reward));
+            if(count==1) Show(watch.rewards[0]);
+            else Find.WindowStack.Add(new FloatMenu(watch.rewards.Select(r=>new FloatMenuOption(
+                $"Night {r.night}  /  "+(r.Locked ? "Retry delivery" : $"{r.offers.Count(id=>RewardPack.Get(id)?.Available==true)} choices"),()=>Show(r))).ToList()));
+        }
+        if(!watch.map.IsPlayerHome) return;
+        var spot=watch.dropSpot;
+        if(spot.IsValid)
+        {
+            if(Widgets.ButtonText(new Rect(190,y,166,34),$"Spot  ({spot.x}, {spot.z})"))
+                CameraJumper.TryJump(new TargetInfo(spot,watch.map));
+            if(Widgets.ButtonText(new Rect(w-90,y,90,34),"Clear")) watch.dropSpot=IntVec3.Invalid;
+        }
+        else Label(190,y+5,170,"Automatic landing",cyan);
+        if(Widgets.ButtonText(new Rect(366,y,w-466,34),spot.IsValid ? "Move drop spot" : "Set reward drop spot"))
+        {
+            Close();
+            Find.Targeter.BeginTargeting(TargetingParameters.ForCell(),t=>
+            {
+                if(Find.CurrentMap!=watch.map || !watch.CanDrop(t.Cell))
+                {
+                    Messages.Message("Choose a clear, reachable outdoor tile.",MessageTypeDefOf.RejectInput,false);
+                    return;
+                }
+                watch.dropSpot=t.Cell;
+                Messages.Message("Reward drop spot set.",new TargetInfo(t.Cell,watch.map),MessageTypeDefOf.PositiveEvent,false);
+            });
+        }
+    }
+
     public override void DoWindowContents(Rect r)
     {
         var map=Find.CurrentMap;
         if(map==null) return;
         var watch=map.GetComponent<WatchMap>();
-        if(previous!=map) { previous=map; scroll=Vector2.zero; Refresh(watch); }
+        if(previous!=map) { previous=map; cursor=0; scroll=Vector2.zero; Refresh(watch); }
         else if(NW.Now>=refresh) Refresh(watch);
         float w=r.width;
         Text.Font=GameFont.Medium;
@@ -90,14 +142,39 @@ public sealed class WatchPanel : MainTabWindow
         Text.Font=GameFont.Small;
         if(watch.Watching) Label(w-181,6,180,watch.Countdown,amber);
         Label(0,39,w,watch.Forecast);
-        Label(0,65,w,watch.Report);
+        bool light=!Rules.Night(GenLocalDate.HourInteger(map));
+        string status=watch.Report;
+        if(light && watch.Count>0)
+        {
+            status+=visible==0?"   ·   None visible":$"   ·   {visible} visible";
+            if(watch.ClearByDusk) status+="   ·   Clear before 20:00";
+            if(visible>0 && Widgets.ButtonText(new Rect(w-125,62,125,29),"Find next"))
+            {
+                var next=watch.NextRisen(ref cursor);
+                if(next!=null) CameraJumper.TryJump(new TargetInfo(next.Position,map));
+                Refresh(watch);
+            }
+        }
+        Label(0,65,w-130,status);
         Widgets.DrawLineHorizontal(0,95,w);
-        Label(0,105,w,$"Gray fever   /   {cases.Count} infections on this map",cyan);
+        if(Widgets.ButtonText(new Rect(w-205,100,205,29),defenses?$"Gray fever ({cases.Count})":$"Defense readiness ({readiness.issues.Count})"))
+        {
+            defenses=!defenses;
+            scroll=Vector2.zero;
+            Refresh(watch);
+        }
+        if(defenses)
+        {
+            readiness.Draw(r,ref scroll,map);
+            RewardBar(watch,w,r.height-37);
+            return;
+        }
+        Label(0,105,w-210,$"Gray fever   /   {cases.Count} infections on this map",cyan);
         Label(0,131,202,"Patient");
         Label(205,131,145,"Location");
         Label(350,131,150,"Untreated time");
         Label(502,131,190,"Treatment");
-        float bottom=r.height-98;
+        float bottom=r.height-144;
         var view=new Rect(0,158,w,bottom-158);
         Widgets.BeginScrollView(view,ref scroll,new Rect(0,0,w-18,Math.Max(view.height,cases.Count*36)));
         if(cases.Count==0) Label(0,8,w-24,"No visible cases of gray fever.");
@@ -116,11 +193,12 @@ public sealed class WatchPanel : MainTabWindow
             Label(205,y+5,142,(f.Part?.Label ?? "Systemic").Truncate(138));
             Label(350,y+5,147,$"{f.Hours:F1} h"+(f.TryGetComp<HediffComp_TendDuration>()?.IsTended==true?"  ·  tended":""),
                 f.Hours<=6 ? amber : null);
-            Label(502,y+5,195,f.Part==null || f.LocalHours<=0 ? "Serum" : $"Serum or amputate ≤ {f.LocalHours:F1} h");
+            Label(502,y+5,195,f.RequiresSerum ? "Serum required" : $"Serum or amputate ≤ {f.LocalHours:F1} h");
         }
         Widgets.EndScrollView();
         Widgets.DrawLineHorizontal(0,bottom+4,w);
         Label(0,bottom+13,w,"Last horde report",cyan);
         Label(0,bottom+42,w,watch.lastReport ?? "A report will appear after the first horde ends.",h:52);
+        RewardBar(watch,w,r.height-37);
     }
 }

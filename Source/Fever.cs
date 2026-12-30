@@ -3,16 +3,29 @@ namespace Nightwatch;
 public class Fever : HediffWithComps
 {
     float progress;
+    internal SurvivorLook beforeDeath;
     int Course => pawn.RaceProps.Animal ? Rules.AnimalCourse : Rules.Course;
     internal float Hours => Math.Max(0,Course-progress)/Rules.Hour;
     internal float LocalHours => Math.Max(0,Rules.LocalWindow-ageTicks)/(float)Rules.Hour;
+    internal bool RequiresSerum => pawn.health.hediffSet.hediffs.Any(h=>h is Fever f && (f.Part==null || f.LocalHours<=0));
     public override bool TryMergeWith(Hediff other) => false;
     public override string LabelInBrackets => $"{Math.Max(0, Course-progress)/Rules.Hour:F1} h untreated remaining" +
-        (Part==null ? " · systemic" : $" · {Math.Max(0,Rules.LocalWindow-ageTicks)/(float)Rules.Hour:F1} h to amputate");
+        (Part==null ? " · systemic" : RequiresSerum ? " · serum required" : $" · {LocalHours:F1} h to amputate");
     public override void ExposeData()
     {
         base.ExposeData();
         Scribe_Values.Look(ref progress,"progress");
+        if(beforeDeath!=null || Scribe.mode!=LoadSaveMode.Saving)
+            Scribe_Deep.Look(ref beforeDeath,"nwBeforeDeath");
+    }
+    // Verse calls this before Notify_PawnKilled on the clothing. At that point
+    // the actual living outfit (including any already tainted pieces) is intact.
+    public override void Notify_PawnKilled()
+    {
+        base.Notify_PawnKilled();
+        if(pawn.story!=null && pawn.RaceProps.Humanlike &&
+           pawn.health.hediffSet.hediffs.OfType<Fever>().FirstOrDefault()==this)
+            beforeDeath=SurvivorLook.Capture(pawn);
     }
     public static void Infect(Pawn victim,BodyPartRecord hit)
     {

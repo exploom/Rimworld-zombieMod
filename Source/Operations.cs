@@ -8,7 +8,12 @@ public sealed class ZombieFactor : StatPart
             Current.Game?.GetComponent<WatchGame>()?.settings is not Options opt) return 100;
         return parentStat==StatDefOf.MoveSpeed ? opt.speed : opt.damage;
     }
-    public override void TransformValue(StatRequest req,ref float val) => val*=Percent(req)/100f;
+    public override void TransformValue(StatRequest req,ref float val)
+    {
+        val*=Percent(req)/100f;
+        if(parentStat==StatDefOf.MoveSpeed && req.HasThing && req.Thing is Pawn p && p.Spawned && NW.Undead(p))
+            val*=NW.State(p)?.PaceFactor ?? 1f;
+    }
     public override string ExplanationPart(StatRequest req) =>
         Percent(req)==100 ? null : $"Nightwatch difficulty × {Percent(req)}%";
 }
@@ -18,6 +23,7 @@ public partial class WatchMap
     // Share stable membership between hunters, noise checks and sensors. Position,
     // health, faction and visibility are always read from the live pawn.
     readonly List<Pawn> zombies=new(), humans=new(), living=new();
+    readonly List<Pawn> casters=new();
     int indexed=-1;
     internal List<Pawn> Zombies { get { IndexPawns(); return zombies; } }
     internal List<Pawn> Targets(bool includeAnimals)
@@ -29,11 +35,16 @@ public partial class WatchMap
     {
         var pawns=map.mapPawns.AllPawnsSpawned;
         if(indexed==pawns.Count) return;
-        zombies.Clear(); humans.Clear(); living.Clear();
+        zombies.Clear(); humans.Clear(); living.Clear(); casters.Clear();
         for(int i=0;i<pawns.Count;i++)
         {
             var p=pawns[i];
-            if(NW.Undead(p)) zombies.Add(p);
+            if(NW.Undead(p))
+            {
+                zombies.Add(p);
+                if(p.kindDef.defName is "NW_Spitter" or "NW_Hooktongue" or "NW_Ram" or "NW_Static" or "NW_Feeder")
+                    casters.Add(p);
+            }
             else if(p.RaceProps.Humanlike) { humans.Add(p); living.Add(p); }
             else if(Mutations.Prey(p)) living.Add(p);
         }
@@ -54,30 +65,20 @@ public partial class WatchMap
     void Spawned(Thing t)
     {
         if(t is Pawn) indexed=-1;
+        if(t is Pawn p && NW.Undead(p)) ObserveZombie(p, false);
     }
     void Despawned(Thing t)
     {
         if(t is not Pawn p) return;
         indexed=-1;
         positions.Remove(p.thingIDNumber);
+        if(p.Dead && NW.Undead(p)) ObserveZombie(p, true);
         if(!trackingHorde || !p.Dead) return;
         if(NW.Undead(p)) slain++;
         else if(p.IsFreeColonist) casualties++;
     }
 
     int blockedTicks;
-    void CheckEntry(int before)
-    {
-        if(before!=pending) { blockedTicks=0; return; }
-        blockedTicks+=30;
-        if(blockedTicks<Rules.RerouteTicks) return;
-        blockedTicks=0;
-        var old=waveEntry;
-        if(!ChooseEntry()) { waveEntry=old; return; }
-        var direction=Rules.Approach(waveEntry.x,waveEntry.z,map.Size.x,map.Size.z);
-        Messages.Message($"Entry blocked. {pending} incoming redirected to the {direction}.",
-            new TargetInfo(waveEntry,map),MessageTypeDefOf.ThreatBig,false);
-    }
 
     internal bool trackingHorde;
     int arrivals, slain, casualties, breaches, startCount;

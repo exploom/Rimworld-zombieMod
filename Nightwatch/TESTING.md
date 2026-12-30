@@ -6,6 +6,90 @@ Tested on Windows with RimWorld 1.7.5041 rev1065. Development probes used dispos
 
 The .NET 10 checks cover the 19 defense buildings, both research projects, trap and sensor targeting, closure rules, 100 simulated weeks of wave scheduling, all 115 official species mappings, 460 distinct directional animal sprites, the legacy rules, texture paths and release assembly contents. See Checks/Program.cs in the source archive. The count includes repeated boundary cases.
 
+## Sound, stealth and multiple approaches
+
+These checks used Core and Nightwatch. The sections below this update describe earlier versions. Headless times measure simulation work. They do not establish a graphical frame rate.
+
+- **Hearing and pursuit.** At seven tiles the measured sound cost was 7 across open ground, 7 through an open shutter, 11.5 through a wooden wall, 15 through a closed shutter, 16.5 through granite and 26 through two layers of granite. A distant zombie stayed quiet. The nearer zombie ignored a quiet throw behind the double wall, responded to the weapon callback, retained repeated shots longer, chose a breach and then preferred a visible person.
+- **Memory and arrival queues.** A saved investigation kept its target cell and expiry. The probe blocked every edge at dusk, saved with 34 pending, then reopened the edges. Three approaches resumed after reload. A separate test blocked just one route and verified that the others continued arriving. A pre-reward save loaded with the older population limit and earned the expected reward when the remaining queue expired at dawn.
+- **Watch.** The probe checked daylight availability, cycling, fog, removed targets and the reward deadline. The 1366 × 768 graphical test opened Watch and Defense readiness. A patient with arm and systemic infections required serum on both rows. A spent snare and an unpowered console appeared separately. A stalled shutter without power counted only once and cleared after repair. The probes exercise the underlying actions directly and do not click every button.
+- **Rewards.** A missing offer could not lock the other choices. A blocked landing still held a valid choice for retry. Deferred offers, animal and colonist delivery and multiple item stacks passed.
+
+### Timing with the new behavior
+
+The normal queue admitted eight zombies per 30 ticks across the settlement when cells were available. A 500-zombie arrival averaged 1.45 ms per tick with a 34.3 ms peak. A separate 1,500-zombie arrival averaged 1.78 ms with a 42.0 ms peak. Both tests reloaded with the full count, reduced the cap to ten without deleting anyone and advanced to daylight.
+
+In a separate stress test, the probe placed each group immediately around a defended settlement and measured 240 night ticks and 240 dawn ticks. The gunfire run simulated a gunshot sound every 15 ticks. Each row is one sample. Maps and surviving counts can vary between runs.
+
+| Zombies | Night scenario | Mean ms/tick | Slowest night tick (ms) | Dawn mean ms/tick |
+| ---: | --- | ---: | ---: | ---: |
+| 500 | Previous build | 3.36 | 135.3 | 4.27 |
+| 500 | Updated build | 3.98 | 168.3 | 2.36 |
+| 500 | Updated with gunfire | 5.55 | 141.2 | 2.74 |
+| 1,500 | Previous build | 4.31 | 395.0 | 5.37 |
+| 1,500 | Updated build | 4.49 | 341.5 | 2.58 |
+| 1,500 | Updated with gunfire | 4.77 | 387.0 | 2.24 |
+
+Dawn took less time on average in these runs. Average night ticks cost more, and simultaneous arrivals can still cause a noticeable pause. The normal queue spreads arrival work over many ticks.
+
+These runs did not cover a full campaign, every combination of optional mods, simultaneous settlements, sustained mass deaths or a whole colony working at once. The hearing test simulated the horseshoe sound and verified the job driver registration. It did not follow a colonist through an entire game of horseshoes.
+
+## Hordes and mutations
+
+Tested on a Ryzen 7 9800X3D and Radeon RX 9070 XT with Core and Nightwatch. Older sections below describe earlier builds. Optional mod results below predate the 20-mutant release.
+
+### What the game tests covered
+
+- **Live arrivals.** A test assigned the night 175 threat budget of 35 colonists at 300,000 wealth and forced a Conductor. The normal edge queue delivered 500 and 1,500 attackers in separate runs. Both saves reloaded with the full count. Lowering the cap to 10 removed none. Both ran another 240 ticks after advancing to daylight.
+- **Adaptive scaling.** The rule checks compare the same colony at different wealth and population levels. At 100% threat, night 91 and 300,000 wealth, the formula gives 502 arrivals for ten colonists or 341 for four before the cap. The 500 default applies to new settings. An older mid-horde save missing its limit loaded at 100 and paid the correct reward after dawn.
+- **Repeated waves.** A prepared, sealed shelter faced 34, 39 and 45 arrivals on nights 7, 14 and 21. Each attack ran for 25,000 ticks. Intervening ordinary nights were skipped. All three defenders survived. No fresh wave arrived on recovery nights. A separate test blocked an entrance and verified the queued group changed course.
+- **Mutants.** The game spawned the 17 non-boss types. Tests exercised movement penalties, spine retaliation, roof speed, damage to walls, vaulting, feeding, acid, turret EMP, the Ram charge, Conductor haste, Smoker death and the Husk's false death. A Hooktongue attack completed after reload. A Husk stayed in the live count. A queued Broodmother used one slot plus four for hounds and a second reload kept a single boss. Rule checks cover Sunscar exposure, UV, the 80/20 split, the zero setting and the exact boundary of the 30% boss roll.
+- **Regression checks.** Tested fatal bites, animal infection and serum, the delayed Burster explosion, the Screamer alert, blocked reward delivery, saved offers, construction jobs and evacuation. These runs used disposable colonies. Natural campaign balance, all possible mod combinations and combat frame rates on other systems remain unverified.
+
+### Performance
+
+The short siege test places all attackers at once around a sealed base. Each sample covers 240 simulation ticks followed by 240 after the time advances to dawn. Each run reuses its map across sizes. The second run uses a new map. The paused graphics test measures 120 frames per camera size at 1366 × 768.
+
+| Zombies | Siege ms/tick, two runs | Dawn ms/tick, two runs | Paused ms/frame, wide and close |
+| ---: | ---: | ---: | ---: |
+| 300 | 5.71 / 2.05 | 2.11 / 1.51 | 5.76 / 5.98 |
+| 500 | 4.52 / 3.85 | 2.71 / 2.62 | 5.71 / 5.72 |
+| 1,000 | 5.55 / 4.16 | 2.54 / 1.98 | 5.64 / 5.71 |
+| 1,500 | 4.98 / 4.62 | 2.45 / 1.82 | 6.21 / 5.70 |
+
+At 1,500 attackers the two baseline siege means were 5.14 and 5.83 ms/tick. Sharing nearby breach targets gave 4.37 and 4.85 before the new mutant mix. Map variation and startup costs limit this comparison. With the new mix the slowest individual ticks in the table were 325 and 484 ms at 1,500. Expect occasional stutters. Normal arrivals enter in batches. Paused drawing measurements do not predict live combat frame rates.
+
+## Recognizable zombies
+
+The clothing and xenotype update ran in the graphical game with Core, Biotech, Harmony, Vanilla Expanded Framework and 12 Vanilla Races Expanded packs. These covered Saurid, Phytokin, Hussar, Genie, Sanguophage, Android, Waster, Highmate, Fungoid, Lycanthrope, Pigskin and Insector.
+
+- The test created all 25 loaded xenotypes and a separate pawn with pig ears, mini horns and a furry tail. It saved and reloaded as infected corpses, then again as zombies. It checked the texture paths, clothing IDs, colors and transforms, then compared clothing and gene materials and positions with the renderer in all four directions. The screenshots show the same pawns in the same positions.
+- The Core test checked pre-death garment colors, stripping before reanimation, helmet visibility, armor damage and post-death recovery. The test suppresses sunlight while taking the comparison pictures, then restores it for the corpse test.
+- These tests force infection and death to exercise the graphics. They do not establish that every custom race can die of fever naturally. Mods drawing outside the pawn render tree may need their own integration.
+
+The graphical test compared five living pawns with the same five after rising. It captured all four directions and further injuries before and after a second reload. The close views use a test-only camera setting. The mod leaves the normal zoom range alone.
+
+- After each reload, the test checked every added layer in all four directions against the original pawn graphics and the six allowed eye, neck and wound details. It found no separate limb or sleeve sprites.
+- The test matched head, hair, beard, hair color, build and worn items. It included a missing arm, a missing eye, a bionic arm, a missing leg, a jacket, a parka and a body stripped before reanimation. The final run also checked hand and foot loss and confirmed that a simple helmet hides hair in all four directions.
+- A flak vest retained its item ID and condition, mitigated a torso hit through Core armor calculations and lost durability. The test removed a head and sent the damage notification. The original helmet landed on the map once. The zombie kept its vest. Stripping the corpse recovered that vest once.
+- Direct sunlight destroyed gear on an exposed corpse. The sheltered corpse retained its clothing. The separate daytime scenario also checked that an ordinary human corpse survived.
+- A disposable pre-update colony had one headless zombie, another infected corpse, a partly spawned wave and 26 pending arrivals. Existing zombies gained no loot. Their generated faces and recorded injuries stayed the same through two reloads. The waiting corpse rose with its original head type.
+- The rules tests check all 100 armor rolls around each tier boundary and the release checks cover 25 original art layers. The grouped raid, mutant, animal injury and night reward tests also ran during this change.
+
+At 1366 × 768, the paused crowd test drew 100 and 300 zombies at camera sizes 12 and 11. With the normal pawn silhouette, 120 frames per case measured 175.1–176.6 FPS with 100 zombies and 175.0–175.1 FPS with 300. The runs appear limited by frame pacing. They do not establish combat frame rates or a speedup.
+
+The running simulation test used 300 attackers, 60 reanimated cows and 30 exposed cows. A pre-update run completed 900 ticks in 6.58 seconds with a reported 1.59 ms mean tick time. Two runs with night 21 clothing and armor completed 900 ticks in 8.83 and 9.48 seconds with means of 1.66 and 1.88 ms respectively. Different maps and combat slowdowns affect elapsed time. These measurements leave a possible simulation cost even though paused frame rates were similar.
+
+The clothing checks used Core apparel. A graphical run with Combat Extended passed the grouped raid and reload scenario with 34 attackers. Individual third-party outfits, custom races and modded armor calculations still need separate validation. One grouped raid test logged a missing parent relation for a generated pawn on reload. Its zombie health and wave assertions passed and the warning did not recur on the next run. The local duplicate Growing Zone warning and a Vulkan overlay configuration warning also appeared during startup.
+
+## Night rewards
+
+- The automated checks cover all 100 rarity rolls for each night type, the minimum horde guarantee and the case where an early offer is already Good or better.
+- The game probe checked all 30 reward packs and generated 500 sets of distinct choices. It tested a daytime kill after an empty night, sunlight after a qualifying night, the gap between batches, a final kill one tick before dusk, and a survivor carried into a recovery night.
+- Three deferred sets and the landing spot survived a save and reload. A second kill after loading earned no duplicate. The probe claimed rewards in reverse order and verified a new colonist, a tame retriever and multiple stacks of steel. A roof forced an alternate landing. With all landing sites hidden the selected reward stayed locked until the retry.
+- A disposable save from before this feature loaded partway through night 7. Clearing the existing zombies paid nothing while more were due. The reward appeared when the blocked queue expired at dawn.
+- The graphical tests ran with Core and separately with Combat Extended. They exercised the reward window and Watch panel at 1366 × 768. The screenshot uses four sample offers. The probe calls the claim logic directly and does not simulate every mouse click. The headless Combat Extended texture errors did not repeat in the graphical run.
+
 ## Watch panel and emergency controls
 
 - A construction job reset a spent snare. Disabling automatic resets or spawning a nearby zombie prevented the job. The unpowered console issued zero evacuation orders. With power restored, four orders were accepted. The test checked the order count and siren cooldown. The graphical profile was muted.

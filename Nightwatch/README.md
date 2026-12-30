@@ -18,11 +18,28 @@ Each home settlement runs on local time. The first full night starts at the next
 | Night | What to expect |
 | --- | --- |
 | 3–6 | Larger groups arrive each night. The dusk alert marks their entry point. |
-| 7, 14, 21 and every seventh night | A horde arrives and surviving zombies join the attack. |
+| 7, 14, 21 and every seventh night | A horde arrives from up to three directions. Zombies already on the map keep their own memories. |
 | 8, 15, 22 and the night after each horde | No new arrivals. Survivors wander and can still see or hear you. |
 | Other nights | Escalating attacks resume. |
 
-Each wave picks **one corner**. If the corners are blocked, the dead use another reachable edge. Click the dusk alert to find them. Up to eight enter together every 30 ticks, within eight cells of the same point. If nobody can enter for 300 ticks, the remaining group tries another approach. Click the redirection warning to see where they moved. Survivors already inside your perimeter can still join in.
+Ordinary waves use one approach. **Every seventh night**, the same horde splits among up to three separated entry points. The dusk alert lists the directions. Blocked corners can send a group to another edge. All groups share one population limit, one boss roll and up to eight arrivals every 30 ticks. If a route stalls for 300 ticks, that group tries another approach. If the whole edge is blocked, the wave waits for an opening until 06:00. Earlier saves keep any single approach already in progress.
+
+### Stay quiet after dusk
+
+Zombies wander independently. An exposed colonist, visitor or raider within about 16 tiles can draw an attack even in silence. Break line of sight and the dead investigate the last place they saw you. They can gather around the same noise without the whole map learning your location.
+
+| Sound | Maximum reach in the open |
+| --- | ---: |
+| Footsteps | 5 tiles |
+| Horseshoe landing | 8 tiles |
+| Mining, construction, repairs and deconstruction | 12 tiles |
+| Tin can alarm | 14 tiles |
+| Ranged weapon fire | 28 tiles |
+| Screamer call | 32 tiles |
+
+These ranges use the game grid. Sound travels around corners and through open doors. Wood muffles a noise less than stone. Each additional layer reduces the range. A closed shutter muffles the next shot, but zombies that heard the first one still remember it.
+
+Louder and repeated disturbances hold attention longer. At night, zombies can break through doors and walls to reach a noise. If a barrier holds, nearby zombies investigating the same area can join in. When the area stays quiet they lose interest and wander again. A decoy works best if you have a covered escape route.
 
 ### Check the Watch tab
 
@@ -30,7 +47,30 @@ Open **Watch** or click the horde countdown on the right. Each settlement has it
 
 During a horde, Watch shows how many zombies have arrived, how many are still coming and how many have died. When zombies destroy a player wall or door, click the breach warning to jump there. At dawn, read the letter or reopen Watch to review the last horde. Deaths and damage include all causes during the attack. Damaged defenses count once each, with destroyed defenses listed separately.
 
-The gray fever list includes people and animals visible on this map. Select a name to locate the patient. The shortest untreated time appears first. Check each infected limb for its own amputation deadline.
+The gray fever list includes people and animals visible on this map. Select a name to locate the patient. The shortest untreated time appears first. Check each infected limb for its own amputation deadline. If any bite has spread, every row for that patient says **Serum required**.
+
+From 06:00 until 20:00, use **Watch → Find next** to cycle through surviving zombies in explored areas, including sleepers, downed zombies and turned animals. The total includes unseen survivors. **Clear before 20:00** appears while you can still earn the previous night's reward.
+
+Open **Watch → Defense readiness** for spent snares, unfinished shutter closures and power outages across your settlement. Click **Locate** to jump to a problem. A stalled shutter without power appears once. Manual equipment needs no power, and deliberately held shutters do not count as failed closure orders. Click **Gray fever** to return.
+
+### Claim a night reward
+
+Each settlement can earn **one reward per night with zombies**. Kill every zombie before 20:00 the following evening. Sleepers, downed zombies, animals and new infections that turn into zombies all count. Traps, UV and sunlight can finish the job. Wait for the last group to arrive before claiming victory.
+
+Mara checks for zombies from 20:00 to 06:00, even on preparation and recovery nights. An empty night earns nothing. If one zombie survives night 7 past the next 20:00, the horde reward expires. Kill it on night 8 and clear the map to earn a regular reward instead.
+
+Victory pauses the game. Pick one offer or click **Choose Later**. Open **Watch → Rewards** at that settlement to revisit saved offers. A later night, save or reload keeps the choices intact. The deadline applies to earning the reward. You can claim it whenever you like.
+
+| Night | Choices | Poor | Normal | Good | Excellent | Legendary |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 3 | 30% | 40% | 20% | 8% | 2% |
+| Every seventh | 4 | 5% | 20% | 40% | 25% | 10% |
+
+These are the chances for each offer. If all four horde offers fall below Good, the fourth rolls again among Good, Excellent and Legendary. Offers include building materials, food, medicine, weapons, armor, tame animals, new colonists and rare technology.
+
+Use **Watch → Set reward drop spot** to mark a clear outdoor tile. Click the coordinates to find it, **Move drop spot** to relocate it or **Clear** to return to automatic landing. Pods use a nearby open cell if the spot is blocked or roofed. An unavailable offer leaves the other choices usable. If there is no suitable landing site, your selection stays locked in Watch. Set a new spot and click **Retry delivery**.
+
+### Wave size
 
 Wave sizes depend on defenders, week, threat scale and local storyteller wealth at dusk. For three colonists at 100% threat, the first week looks like this before the population limit.
 
@@ -42,7 +82,13 @@ Wave sizes depend on defenders, week, threat scale and local storyteller wealth 
 
 Wealth changes how much damage new attackers can take. Existing attackers keep their rolls. Individual pace ranges from 70% to 130% of normal zombie speed. About 35% of newly generated zombies are missing an arm or leg. Limb loss shows in Health and a missing leg further slows movement.
 
-The default limit is **100 per settlement**, adjustable from 10 to 300. All spawned zombies count, including sleepers. Excess arrivals are skipped. Deaths from infection can push the population over the limit. Lowering it never deletes existing zombies.
+Fresh settings allow **500 zombies per settlement**. Use **Options → Mod settings → Nightwatch → Incoming wave limit** to choose 10 to 1,500 in steps of five. A running game saves its own limit. Older campaigns retain their limit, including the old default of 100. A custom main menu setting applies to future campaigns.
+
+The limit controls arrivals. With a limit of 500 and 80 zombies already on the map, at most 420 can join that wave. Sleepers and infected animals count. Deaths from infection can push the population over the limit. Lowering it can cancel queued arrivals and never deletes live zombies. For smoother combat on slower computers, try 100 or 300 first. Even fast computers can pause briefly at 1,500.
+
+After the first week, population and wealth have more influence as the settlement ages. Seventh nights grow fastest. Extra growth levels off after 24 complete weeks. Losses reduce the next wave's calculated size while the night counter keeps advancing. The Watch forecast updates as people leave or return. At 20:00 the game uses free colonists on this map and current settlement wealth. If both wave sizes exceed the limit, the number arriving can stay the same.
+
+For example, on night 91 at 100% threat and 300,000 wealth with no zombies present, ten colonists face up to 500 zombies at the new default. Four colonists under those conditions face 341. Each settlement has its own timeline.
 
 Under **Options → Mod settings → Nightwatch**, adjust zombie melee damage (25–250%), movement speed (25–200%), bite infection chance (0–100% of normal risk) and direct sunlight damage (0–250%). All four default to 100%. Halving infection risk makes a 50% species risk 25%. Existing fever, UV lights and corpse decay keep their normal behavior. Adjustments made in a running game apply to that save.
 
@@ -52,9 +98,29 @@ At 06:00 the hunt ends. Direct sunlight burns the dead. They look for open shelt
 
 Mara keeps trade, visitors, disease, wildlife, weather and rare hostile human raids. Her random mechanoid and insect encounters start off. Filters cover her random quest offers, deep drilling and new home map threats. They preserve existing enemies, accepted quests, scripted objectives and other storytellers. A separate mod or scripted event may still create enemies.
 
-## Rare mutants
+## Recognizing the dead
 
-Each new zombie in a wave or ruin has a **3% chance** to be a mutant. The five kinds are equally likely, so each accounts for about 0.6% of arrivals. Set the chance from 0% to 10% in Nightwatch settings. Zero stops new mutant rolls. Existing mutants and infections remain active.
+Human zombies keep RimWorld’s normal pawn silhouette, including the original face shape, hair, beard, build and outfit. Small blood marks on the torso indicate limb damage. Missing eyes and heads remain visible. Check the Health tab for the exact injuries and prosthetics.
+
+**Strip dangerous armor before the corpse rises.** The zombie keeps the actual clothing and armor still on the body, including condition and quality. Armor protects the parts it covers and can take damage. Destroying a body part drops surviving gear that can no longer be worn, such as a helmet after decapitation. A jacket stays on when an arm is lost.
+
+After the kill, strip the remains to recover surviving clothing. Direct sunlight can destroy the body and everything still on it. Gear already on the ground stays there. Normal corpse taint and item restrictions apply.
+
+Ordinary wave zombies arrive in worn clothes. Each rolls once for one additional piece of armor. On nights 3–7 the chance is 2% for a simple helmet. On nights 8–14 it is 5% for a helmet or flak vest. From night 15 onward it is 10%, with flak helmets also possible. Rest nights still have no new wave. People who rise locally keep their own gear regardless of night.
+
+Existing human zombies receive a permanent appearance based on their saved identity and injuries. Older versions did not store their original faces or clothes, so the new look is an approximation and adds no loot or armor. Infected corpses still waiting to rise retain their original pawn.
+
+Newly infected people keep their clothing textures, layers and dye colors when they rise. A tainted jacket still counts as tainted even when it looks the way it did on its owner. Nightwatch draws the outfit on the pawn’s normal body without adding sleeves, hands, legs or boots.
+
+With Biotech enabled, visible features such as ears, horns, fur, tails and scales follow the pawn through reanimation. Nightwatch records what the pawn looked like at death, including custom gene combinations and modded graphics drawn through the standard pawn render tree. The zombie keeps its undead behavior and gains no gene abilities. Mods that use separate drawing code, animated transformations or custom meshes may look different.
+
+Zombies already in a save can recover colors from clothing they still wear. Earlier saves cannot recover gene graphics that were never recorded. Random wave arrivals use their own generated outfits and base-game features. Animals and rare mutants keep their own artwork.
+
+## Mutant field guide
+
+Ordinary wave and ruin arrivals have a **3% chance** to be a mutant. The eleven common kinds share 80% of those rolls and the six rare kinds share 20%. Set the chance from 0% to 10% in Nightwatch settings. Zero stops new mutants and bosses. Existing mutants and infections remain active.
+
+### Common mutants
 
 | Mutant | What to watch for |
 | --- | --- |
@@ -62,7 +128,34 @@ Each new zombie in a wave or ruin has a **3% chance** to be a mutant. The five k
 | Burster | Swollen green sacs. Its corpse sparks for about two seconds at normal speed before exploding. Keep at least three cells away. |
 | Beast hunter | Pointed hood and mint eyes. Prioritizes healthy animals and moves on after a successful bite. |
 | Runner | Red jacket. Moves 85% faster and takes 50% more damage from attacks. |
-| Screamer | Flared purple collar. Spots people within 14 cells and alerts the dead within 32 cells of the person it sees, at most once per in-game hour. |
+| Screamer | Flared purple collar. Spots people within 14 cells and calls the dead within earshot toward itself, up to 32 cells, at most once per in-game hour. |
+| Clinger | Long green claws. A damaging bite slows movement by 40% for four seconds. Cover the retreat. |
+| Shade | Purple hood. It sprints under roofs and slows in the open. Keep approaches unroofed. |
+| Sapper | Orange hard hat and iron jaws. It deals extra damage to walls and doors. Shoot before it reaches the gate. |
+| Thornback | Bone spikes wound nearby melee attackers. Fight at range. |
+| Feeder | Gaping red jaws. It stops to eat fresh corpses and heal. Clear the bodies or fire while it feeds. |
+| Vaulter | Long folded limbs. It can jump one sandbag or barricade. Leave space between defensive lines. |
+
+### Rare mutants
+
+| Mutant | What to watch for |
+| --- | --- |
+| Spitter | A green ring marks the acid splash. Move clear before it lands. |
+| Husk | A bandaged mutant that plays dead once when wounded. Finish it while it twitches. It still counts toward the limit and blocks victory. |
+| Smoker | Twin vents release blinding smoke on death. Kill it well ahead of your guns. |
+| Hooktongue | The hooked tongue can drag a colonist four tiles. Break line of sight during the warning. |
+| Static | Blue sparks warn of an EMP strike on a powered turret. Overlap firing positions. |
+| Sunscar | Glowing cracks in charred skin. Direct sunlight deals roughly a quarter of its usual damage. UV lamps retain full power. |
+
+### Boss encounters
+
+Each seventh-night horde, starting on night 7, has a separate **30% chance** to bring a boss. The dusk letter identifies the threat. A boss takes a place in the incoming wave. A settlement with a living boss or no space for arrivals gets no new boss. Ruins and ordinary nights never spawn bosses.
+
+| Boss | How to respond |
+| --- | --- |
+| The Ram | Step out of its marked charge. It can smash through walls. Fire while it recovers. |
+| The Conductor | Target the purple crown. Its calls accelerate nearby zombies for four seconds at a time. |
+| The Broodmother | Intercept up to four infected hounds before they reach livestock. The pack uses slots from the same wave. |
 
 ## Wildlife outbreaks
 
