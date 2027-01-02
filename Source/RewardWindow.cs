@@ -33,7 +33,7 @@ internal sealed class RewardWindow : Window
         }
         bool retry=reward.Locked;
         Text.Font=GameFont.Medium;
-        string heading=Rules.Horde(reward.night) ? "Horde cleared" : "Night cleared";
+        string heading=Rules.Horde(reward.night) ? "Horde survived" : "Night survived";
         Widgets.Label(new Rect(0,0,r.width,36),$"{heading}  /  Night {reward.night}");
         Text.Font=GameFont.Small;
         string action=retry ? "Delivery pending. Retry or change the drop spot in Watch." : "Choose one reward for this settlement.";

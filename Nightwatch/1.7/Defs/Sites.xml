@@ -30,7 +30,7 @@
   </SitePartDef>
   <GenStepDef><defName>NW_Hospital</defName><linkWithSite>NW_Hospital</linkWithSite><order>410</order><genStep Class="Nightwatch.Salvage"/></GenStepDef>
   <SitePartDef>
-    <defName>NW_Base</defName><label>military base</label><description>Very high danger. Search for rifles and armor. Expect dormant dead under roofs.</description>
+    <defName>NW_Base</defName><label>military base</label><description>Very high danger. Search for rifles and armor. Look for the optional Final Transmission radio. Starting the signal draws zombies and reinforcements. Defend the transmitter to reveal a military cache.</description>
     <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture><expandingIconTexture>Nightwatch/MapBase</expandingIconTexture>
     <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart><considerEnteringAsAttack>false</considerEnteringAsAttack>
   </SitePartDef>

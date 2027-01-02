@@ -120,9 +120,12 @@ public partial class Risen
 
     internal static bool Person(Pawn p) => p.kindDef?.defName is "NW_Risen" or "NW_Returned" or "NW_Headless";
 
+    List<int> pendingGear;
     void SaveAppearance()
     {
         Scribe_Deep.Look(ref look,"nwSurvivor");
+        if(pendingGear!=null || Scribe.mode!=LoadSaveMode.Saving)
+            Scribe_Collections.Look(ref pendingGear,"nwPendingGear",LookMode.Value);
         if(Scribe.mode!=LoadSaveMode.PostLoadInit || !Person(pawn)) return;
         look ??= SurvivorLook.Generate(pawn.thingIDNumber);
         if(look.body==null || look.head==null)
@@ -149,14 +152,24 @@ public partial class Risen
                 bool locked=source.IsLocked(item);
                 // This is the same body, including child-sized and biocoded
                 // clothing. Transfer ownership intact, without re-equipping a copy.
-                if(ApparelUtility.HasPartsToWear(pawn,item.def) &&
+                if(
+#if NW_TEST
+                   !blockGearDrop &&
+#endif
+                   ApparelUtility.HasPartsToWear(pawn,item.def) &&
                    source.GetDirectlyHeldThings().TryTransferToContainer(item,pawn.apparel.GetDirectlyHeldThings(),1,false)==1)
                 {
                     if(locked) pawn.apparel.Lock(item);
                     continue;
                 }
-                if(item.Wearer==former && !source.TryDrop(item,out _,at,false))
-                    Log.Warning($"Nightwatch could not place {item} near {at} on {map}.");
+                // Save unmatched gear in inventory before the old corpse is destroyed.
+                pawn.inventory ??= new Pawn_InventoryTracker(pawn);
+                if(source.GetDirectlyHeldThings().TryTransferToContainer(item,pawn.inventory.innerContainer,1,false)==1)
+                {
+                    if(!TryReleaseGear(item,at,map)) (pendingGear??=new()).Add(item.thingIDNumber);
+                }
+                else if(!source.TryDrop(item,out _,at,false))
+                    Log.Error($"Nightwatch could not transfer or drop {item} near {at} on {map}.");
             }
         }
         else if(former==null && waveNight>0)
@@ -189,6 +202,29 @@ public partial class Risen
             finally {Rand.PopState();}
         }
         RememberGear();
+    }
+
+#if NW_TEST
+    internal static bool blockGearDrop;
+#endif
+    bool TryReleaseGear(Apparel item,IntVec3 cell,Map map)
+    {
+#if NW_TEST
+        if(blockGearDrop) return false;
+#endif
+        return pawn.inventory.innerContainer.TryDrop(item,cell,map,ThingPlaceMode.Near,out _);
+    }
+
+    internal void ReleaseGear()
+    {
+        if(pendingGear==null) return;
+        for(int i=pendingGear.Count-1;i>=0;i--)
+        {
+            int id=pendingGear[i];
+            if(pawn.inventory?.innerContainer.FirstOrDefault(t=>t.thingIDNumber==id) is not Apparel gear ||
+                TryReleaseGear(gear,pawn.Position,pawn.Map)) pendingGear.RemoveAt(i);
+        }
+        if(pendingGear.Count==0) pendingGear=null;
     }
 
     void RememberGear()

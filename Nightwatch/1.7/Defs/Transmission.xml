@@ -1,0 +1,21 @@
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>NW_Transmitter</defName>
+    <label>military transmitter</label>
+    <description>Final Transmission. Start a two-minute broadcast to decode a military cache. The signal draws the dead and one group from the edge. Defend the radio until it finishes. No operator is needed after activation.</description>
+    <thingClass>Nightwatch.Transmitter</thingClass>
+    <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/Transmitter</texPath></graphicData>
+    <uiIconPath>Nightwatch/Transmitter</uiIconPath>
+    <rotatable>false</rotatable><altitudeLayer>Building</altitudeLayer>
+    <passability>Impassable</passability><fillPercent>0.45</fillPercent>
+    <tickerType>Normal</tickerType>
+    <statBases><MaxHitPoints>420</MaxHitPoints><Flammability>0.25</Flammability><MarketValue>0</MarketValue></statBases>
+    <building><claimable>false</claimable><deconstructible>false</deconstructible></building>
+  </ThingDef>
+  <JobDef>
+    <defName>NW_Transmit</defName>
+    <driverClass>Nightwatch.StartTransmission</driverClass>
+    <reportString>starting the military transmitter.</reportString>
+    <suspendable>false</suspendable>
+  </JobDef>
+</Defs>

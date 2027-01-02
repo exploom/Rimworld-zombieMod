@@ -67,6 +67,26 @@ public sealed class DefenseGroup : IExposable
     public IEnumerable<FortDevice> Members(WatchMap watch) =>
         watch.fort.Where(d => d.groupId == id && d.Owned);
 
+    internal int SetHolds(WatchMap watch,bool hold)
+    {
+        var missed=new List<TargetInfo>();
+        int done=0;
+        foreach(var device in Members(watch))
+        {
+            if(!device.Shutter) continue;
+            if(!device.Powered) { missed.Add(device.parent); continue; }
+            if(hold) device.Open(true);
+            else device.held=false;
+            done++;
+        }
+        Scan(watch);
+        string result=$"{name} · {(hold?"Hold open":"Cancel hold")} applied to {done} of {done+missed.Count} shutters.";
+        if(missed.Count>0)
+            Messages.Message(result+$" {missed.Count} without power. Click to locate.",new LookTargets(missed),MessageTypeDefOf.RejectInput,false);
+        else Messages.Message(result,MessageTypeDefOf.TaskCompletion,false);
+        return done;
+    }
+
     internal void SetLockdown(WatchMap watch, bool value)
     {
         if (lockdown == value) return;
@@ -234,6 +254,7 @@ public partial class FortDevice : ThingComp, IThingGlower
 
     public override void PostExposeData()
     {
+        if(Decoy) SaveDecoy();
         Scribe_Values.Look(ref groupId,"nwGroup");
         Scribe_Values.Look(ref active,"nwActive");
         Scribe_Values.Look(ref manualOn,"nwManual");
@@ -259,7 +280,8 @@ public partial class FortDevice : ThingComp, IThingGlower
     // consumers. Keep that component and change its draw on the instance.
     internal void SyncDraw()
     {
-        if (motor) Power.PowerOutput = -30;
+        if (Decoy) SyncDecoyPower();
+        else if (motor) Power.PowerOutput = -30;
         else if (Light && groupId != 0) Power.PowerOutput = active ? -360 : -10;
     }
 
@@ -339,6 +361,7 @@ public partial class FortDevice : ThingComp, IThingGlower
 
     public override void CompTick()
     {
+        if(Decoy) { TickDecoy(); return; }
         if (restorePending && groupId == 0 && Powered)
         {
             SetActive(manualOn);

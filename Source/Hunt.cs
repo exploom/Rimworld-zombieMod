@@ -4,6 +4,9 @@ namespace Nightwatch;
 public partial class Risen : Hediff
 {
     public bool assault;
+    internal bool approaching;
+    internal bool drifting;
+    internal bool Broodmother => pawn.kindDef.defName=="NW_Broodmother";
     public int alertUntil;
     public IntVec3 heard = IntVec3.Invalid;
     public bool Awake => NW.Now < alertUntil;
@@ -24,6 +27,9 @@ public partial class Risen : Hediff
     {
         base.ExposeData();
         Scribe_Values.Look(ref assault,"assault");
+        Scribe_Values.Look(ref approaching,"nwApproaching");
+        Scribe_Values.Look(ref drifting,"nwDrifting");
+        Scribe_Values.Look(ref signalRunner,"nwSignalRunner");
         Scribe_Values.Look(ref alertUntil,"alertUntil");
         Scribe_Values.Look(ref heard,"heard",IntVec3.Invalid);
         Scribe_Values.Look(ref nextScream,"nextScream");
@@ -37,7 +43,7 @@ public partial class Risen : Hediff
         DropDetached();
         if(amount>0 && pawn.Spawned && !pawn.Dead) ReactToHit(info);
         if(amount>0 && info.Instigator is Pawn actor && actor.Spawned && actor.Map==pawn.Map &&
-            actor.Position.InHorDistOf(pawn.Position,16) && GenSight.LineOfSight(pawn.Position,actor.Position,pawn.Map)) See(actor.Position);
+            actor.Position.InHorDistOf(pawn.Position,16) && GenSight.LineOfSight(pawn.Position,actor.Position,pawn.Map)) See(actor);
         // A trap can destroy the last biting part during the approach.
         if (amount>0 && pawn.Spawned && (pawn.CurJobDef==JobDefOf.AttackMelee || pawn.CurJobDef==JobDefOf.Wait) &&
             pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count==0)
@@ -87,6 +93,7 @@ public partial class Risen : Hediff
         }
         DropDetached();
         if (!pawn.IsHashIntervalTick(90,delta)) return;
+        if(Person(pawn)) ReleaseGear();
         var map=pawn.Map;
         var watch=map.GetComponent<WatchMap>();
         if (pawn.needs?.rest != null) pawn.needs.rest.CurLevel=1;
@@ -95,19 +102,16 @@ public partial class Risen : Hediff
         if (pawn.kindDef.defName=="NW_Screamer" && !pawn.Downed && (!day || Awake)) Scream(watch);
         // Ignore quiet sleepers and distant wanderers in RimWorld's map-wide
         // threat checks. A visible target or any disturbance restores threat.
-        int sun=day && pawn.Position.InSunlight(map) ? NW.Game.settings.sunlight : 0;
-        bool scar=pawn.kindDef.defName=="NW_Sunscar";
-        int exposure=Rules.Exposure(sun,scar,(scar || sun<100) && watch.Lit(pawn.Position));
-        bool exposed=exposure>0;
+        bool exposed=watch.Lit(pawn.Position);
         bool passive = !Awake && !exposed && pawn.CurJobDef!=JobDefOf.AttackMelee;
         if(passive && pawn.mindState.duty==null)
             pawn.mindState.duty=new PawnDuty(NW.Def<DutyDef>("Lurking"));
         else if(!passive && pawn.mindState.duty?.def.defName=="NW_Lurking")
             pawn.mindState.duty=null;
-        if(day) assault=false;
+        if(day) assault=approaching=drifting=false;
         if (exposed)
         {
-            pawn.TakeDamage(new DamageInfo(DamageDefOf.Burn, 4f*exposure/100f, 2f));
+            pawn.TakeDamage(new DamageInfo(DamageDefOf.Burn, 4f, 2f));
             if (pawn.Spawned && pawn.Downed && !pawn.Dead) pawn.Kill(null);
         }
     }
@@ -119,6 +123,15 @@ public partial class WatchMap
     // Recheck reachability for each pawn and discard hints as the base changes.
     readonly Dictionary<(int x,int z,int tx,int tz),Building> breachesByApproach=new();
     readonly Dictionary<Building,(IntVec3 goal,int tick,int hits)> pressure=new();
+    int decisionTick=-1, decisions;
+    // One mass alert can otherwise put hundreds of path requests on one tick.
+    // Melee, direct sightings, UV escape and smaller groups bypass this budget.
+    internal bool StaggerSearch()
+    {
+        if(Count<200) return false;
+        if(NW.Now!=decisionTick) { decisionTick=NW.Now; decisions=0; }
+        return ++decisions>48;
+    }
     internal void HitBarrier(Building b,IntVec3 goal)
     {
         bool repeat=pressure.TryGetValue(b,out var last) && NW.Now-last.tick<360 && goal.InHorDistOf(last.goal,5);
@@ -198,6 +211,9 @@ public class Hunt : ThinkNode_JobGiver
     static Job TaskFor(JobDef def, LocalTargetInfo target, int duration)
     {
         var task=JobMaker.MakeJob(def,target);
+#if NW_TEST
+        WatchGame.pathJobs++;
+#endif
         task.expiryInterval=duration;
         task.maxNumMeleeAttacks=3;
         return task;
@@ -208,6 +224,14 @@ public class Hunt : ThinkNode_JobGiver
         => p.CanReach(t,end,Danger.Deadly,false,false,TraverseMode.ByPawn);
 
     protected override Job TryGiveJob(Pawn pawn)
+#if NW_TEST
+    {
+        long before=System.Diagnostics.Stopwatch.GetTimestamp();
+        try { return ChooseJob(pawn); }
+        finally { WatchGame.huntTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-before; }
+    }
+    Job ChooseJob(Pawn pawn)
+#endif
     {
         var map=pawn.Map;
         var state=NW.State(pawn);
@@ -217,11 +241,10 @@ public class Hunt : ThinkNode_JobGiver
         var watch=map.GetComponent<WatchMap>();
         var here=pawn.Position;
         bool day=!Rules.Night(GenLocalDate.HourInteger(map));
-        bool avoidSun=day && NW.Game.settings.sunlight>0;
-        bool safe(IntVec3 c) => (!avoidSun || !c.InSunlight(map)) && !watch.Lit(c);
-        if (!safe(here)) return Shelter(pawn,watch,avoidSun);
+        bool safe(IntVec3 c) => !watch.Lit(c);
+        if (!safe(here)) return Shelter(pawn,watch);
         if (pawn.meleeVerbs.GetUpdatedAvailableVerbsList(false).Count==0) return Idle(false);
-        if (day && !state.Awake) return Idle(true);
+        if (day && !state.Awake && !state.Broodmother && !state.HasBearing) return Idle(true);
 
         Pawn closest=null, prey=null;
         bool huntsAnimals=state.HuntsAnimals;
@@ -243,9 +266,28 @@ public class Hunt : ThinkNode_JobGiver
         if(closest!=null)
         {
             if(pawn.mindState.duty?.def.defName=="NW_Lurking") pawn.mindState.duty=null;
-            state.See(closest.Position);
+            state.See(closest);
             state.SetPursuit(true);
             if (Reach(pawn,closest)) return TaskFor(JobDefOf.AttackMelee,closest,day ? 90 : 150);
+        }
+        if(closest==null && watch.StaggerSearch())
+            return JobMaker.MakeJob(JobDefOf.Wait,5+pawn.thingIDNumber%40);
+        if(state.TargetsRadio(watch.radio,day) && Reach(pawn,watch.radio))
+        {
+            state.SetPursuit(true);
+            return TaskFor(JobDefOf.AttackMelee,watch.radio,150);
+        }
+        // A pinpointed pulse lets the reinforcements round a corner. The attack
+        // itself still needs sight in daylight. They cannot breach on this order.
+        if(day && state.signalRunner && state.IsSearching && watch.radio is {Active:true} radio &&
+            state.heard==radio.Position && safe(state.heard) && !here.InHorDistOf(state.heard,1.5f))
+        {
+            foreach(var c in GenAdj.CellsAdjacent8Way(state.heard,Rot4.North,IntVec2.One))
+                if(c.InBounds(map) && c.Standable(map) && safe(c) && Reach(pawn,c,PathEndMode.OnCell))
+                {
+                    state.SetPursuit(true);
+                    return TaskFor(JobDefOf.Goto,c,150);
+                }
         }
         if(state.IsSearching && state.heard.InBounds(map) && !here.InHorDistOf(state.heard,1.5f)
            && (!day || (safe(state.heard) && GenSight.LineOfSight(here,state.heard,map,true,safe))))
@@ -258,26 +300,49 @@ public class Hunt : ThinkNode_JobGiver
                         return TaskFor(JobDefOf.Goto,c,150);
             if(!day && Breach(pawn,state.heard,false) is Job breach) return breach;
         }
-        if(day || state.IsSearching) return Idle(true);
+        if(state.IsSearching || (day && !state.HasBearing)) return Idle(true);
+        // Direction is only a bias on wandering. It cannot create a search or a breach.
+        if(state.approaching && (!watch.trackingHorde || watch.AtOutskirts(here)))
+            state.approaching=state.drifting=false;
+        bool distant=state.HasBearing;
+        // New arrivals travel toward a rough bearing. Sight, UV and clear sounds
+        // are evaluated first, and the bearing grants no breach or attack order.
+        if(distant && state.signalRunner && watch.radio is {Active:true} && !here.InHorDistOf(state.bearing,3))
+        {
+            foreach(var c in GenRadial.RadialCellsAround(state.bearing,3,true))
+                if(c.InBounds(map) && safe(c) && c.Standable(map) && Reach(pawn,c,PathEndMode.OnCell))
+                    return TaskFor(JobDefOf.Goto,c,360);
+        }
+        bool guided=distant || state.approaching;
+        var goal=distant ? state.bearing : watch.settlement;
+        IntVec3 best=IntVec3.Invalid;
+        int distance=int.MaxValue;
         // Avoid a region search for every idle pawn. A trapped wanderer rests
         // briefly instead of retrying a path to its own cell.
         for(int i=0;i<5;i++)
         {
             var stroll=here+GenRadial.RadialPattern[Rand.Range(1,GenRadial.NumCellsInRadius(8))];
-            if(stroll.InBounds(map) && safe(stroll) && stroll.Standable(map)
-                && GenSight.LineOfSight(here,stroll,map) && Reach(pawn,stroll,PathEndMode.OnCell))
-                return TaskFor(JobDefOf.Goto,stroll,Rand.Range(120,181));
+            int score=guided ? stroll.DistanceToSquared(goal) : 0;
+            if(score>=distance || !stroll.InBounds(map) || !safe(stroll) || !stroll.Standable(map)
+                || !GenSight.LineOfSight(here,stroll,map) || !Reach(pawn,stroll,PathEndMode.OnCell)) continue;
+            best=stroll;
+            distance=score;
+            if(!guided) break;
         }
-        return Idle(true);
+        if(!best.IsValid) return Idle(true);
+        bool slow=distant || state.drifting;
+        var walk=TaskFor(JobDefOf.Goto,best,slow ? Rand.Range(270,421) : Rand.Range(120,181));
+        if(slow) walk.locomotionUrgency=LocomotionUrgency.Walk;
+        return walk;
     }
-    static Job Shelter(Pawn pawn, WatchMap watch,bool day)
+    static Job Shelter(Pawn pawn, WatchMap watch)
     {
         var map=pawn.Map;
         IntVec3 behindDoor=IntVec3.Invalid;
         int candidates=0;
         foreach (var c in GenRadial.RadialCellsAround(pawn.Position,24,false))
         {
-            if(!c.InBounds(map) || (day && !c.Roofed(map)) || watch.Lit(c) || !c.Standable(map)
+            if(!c.InBounds(map) || watch.Lit(c) || !c.Standable(map)
                 || c.GetFirstPawn(map)!=null || c.GetEdifice(map) is Building_Door) continue;
             if(Reach(pawn,c,PathEndMode.OnCell)) return TaskFor(JobDefOf.Goto,c,420);
             // PassDoors is only a reachability test. The actual order targets one door.

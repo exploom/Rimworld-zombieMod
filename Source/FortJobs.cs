@@ -1,7 +1,7 @@
 namespace Nightwatch;
 
 // Stored in the job's interactableIndex. Keep the order stable across saves.
-internal enum FortOrder { Reset, Fit, Brace, Unbrace, Motor, Raise, Lower, Open, Close, Hold, Release }
+internal enum FortOrder { Reset, Fit, Brace, Unbrace, Motor, Raise, Lower, Open, Close, Hold, Release, Wind, Receiver }
 
 public partial class FortDevice
 {
@@ -10,6 +10,11 @@ public partial class FortDevice
 
     internal IEnumerable<FortOrder> Orders()
     {
+        if(Decoy && !Busy)
+        {
+            yield return FortOrder.Wind;
+            if(!receiver && NW.Def<ResearchProjectDef>("Automation").IsFinished) yield return FortOrder.Receiver;
+        }
         if (Snare && active) yield return FortOrder.Reset;
         if (Security && DefDatabase<ResearchProjectDef>.GetNamed("Smithing").IsFinished)
             yield return braced ? FortOrder.Unbrace : braceFitted ? FortOrder.Brace : FortOrder.Fit;
@@ -27,6 +32,8 @@ public partial class FortDevice
     }
 
     internal static string Title(FortOrder order) => order switch {
+        FortOrder.Wind => "Wind decoy",
+        FortOrder.Receiver => "Fit receiver (1 component)",
         FortOrder.Reset => "Reset snare",
         FortOrder.Fit => "Fit brace (15 steel)",
         FortOrder.Brace => "Brace door",
@@ -41,7 +48,7 @@ public partial class FortDevice
     };
 
     internal static (ThingDef material,int count) Cost(FortOrder order) => order switch {
-        FortOrder.Motor => (ThingDefOf.ComponentIndustrial,1),
+        FortOrder.Motor or FortOrder.Receiver => (ThingDefOf.ComponentIndustrial,1),
         FortOrder.Fit => (ThingDefOf.Steel,15),
         _ => (null,0)
     };
@@ -110,6 +117,8 @@ public partial class FortDevice
         if (!Owned || !Orders().Contains(order)) return false;
         switch (order)
         {
+            case FortOrder.Wind: return ArmDecoy(-1);
+            case FortOrder.Receiver: receiver=true; SyncDraw(); break;
             case FortOrder.Fit:
             case FortOrder.Brace:
                 if (Door == null) return RefitLegacyDoor();

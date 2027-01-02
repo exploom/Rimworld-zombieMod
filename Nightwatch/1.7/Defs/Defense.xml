@@ -171,7 +171,7 @@
   </ThingDef>
   <ThingDef ParentName="BuildingBase">
     <defName>NW_UV</defName><label>UV floodlight</label>
-    <description>Exposes zombies within nine cells to artificial sunlight. Walls block the beam.</description>
+    <description>Burns zombies within nine cells with lethal UV light. Walls block the beam.</description>
     <graphicData><graphicClass>Graphic_Single</graphicClass><texPath>Nightwatch/UV</texPath></graphicData>
     <uiIconPath>Nightwatch/UV</uiIconPath><designationCategory>Security</designationCategory>
     <statBases><MaxHitPoints>190</MaxHitPoints><WorkToBuild>910</WorkToBuild><Flammability>0.12</Flammability></statBases>

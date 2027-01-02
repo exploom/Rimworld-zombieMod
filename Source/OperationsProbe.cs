@@ -51,6 +51,7 @@ public partial class WatchGame
             Require(watch.SendToRally()==0,"unpowered console");
             console.GetComp<FortDevice>().Power.PowerOn=true;
             int sent=watch.SendToRally();
+            Require(watch.evacuation.Count(x=>x.reason=="Order issued")==sent,"evacuation outcomes");
             Require(sent>0 && !watch.SoundSiren(true),"failed rally or siren cooldown");
             Note($"Snare reset, guard checks and {sent} evacuation orders passed");
 
@@ -77,12 +78,11 @@ public partial class WatchGame
             settings.speed=125;
             settings.damage=150;
             settings.infection=0;
-            settings.sunlight=50;
             Require(z.GetStatValue(StatDefOf.MoveSpeed)>speed && z.GetStatValue(StatDefOf.MeleeDamageFactor)>melee,"stat scaling");
             Note($"Redirect {entry} to {watch.ProbeEntry}, movement and melee settings passed");
             var wall=Place(ThingDefOf.Wall,center+IntVec3.East*2);
             wall.TakeDamage(new DamageInfo(DamageDefOf.Blunt,5000,2,-1,z));
-            Require(wall.Destroyed && watch.Breaches==1,"breach");
+            Require(wall.Destroyed && watch.Breaches==1 && watch.currentBreaches.Single()==wall.Position,"breach");
             z.Kill(null);
             worker.Kill(null);
             Require(watch.Count==map.mapPawns.AllPawnsSpawned.Count(NW.Undead),"stale index");
@@ -107,14 +107,17 @@ public partial class WatchGame
         }
         if(n==0)
         {
-            Require(watch.trackingHorde && watch.rally.IsValid && settings.sunlight==50 &&
+            Require(watch.evacuation.Any(x=>x.reason=="Order issued" && !string.IsNullOrEmpty(x.name)),"evacuation history lost");
+            Require(watch.trackingHorde && watch.rally.IsValid &&
                 settings.infection==0 && settings.speed==125 && settings.damage==150,"settings or tracking lost");
             AtHour(map,6);
             watch.MapComponentTick();
             Note(watch.lastReport);
+            Require(watch.lastBreaches.Count==1 && watch.currentBreaches.Count==0,"breach history after reload");
             Require(watch.lastReport.Contains("1 undead killed") && watch.lastReport.Contains("Colonist deaths 1") &&
                 watch.lastReport.Contains("Breaches 1") && watch.lastReport.Contains("Destroyed 1"),"report totals");
             if(!GenCommandLine.CommandLineArgPassed("nw-display")) {Note("DONE");step=-1;Root.Shutdown();return;}
+            Find.WindowStack.WindowOfType<RewardWindow>()?.Close();
             CameraJumper.TryJump(new TargetInfo(watch.rally,map));
             Find.MainTabsRoot.SetCurrentTab(NW.Def<MainButtonDef>("Watch"));
         }

@@ -16,9 +16,30 @@ public partial class WatchMap
 {
     List<Approach> approaches=new();
     int firstRoute;
+    internal IntVec3 settlement=IntVec3.Invalid;
+    int outskirts;
+
+    // A distant turret or solitary outbuilding should not pull the horde away from home.
+    void LocateSettlement()
+    {
+        settlement=IntVec3.Invalid;
+        if(!Rules.Horde(night)) return;
+        var sites=map.listerBuildings.allBuildingsColonist.Select(b=>b.Position).ToArray();
+        if(sites.Length==0) sites=map.areaManager.Home.ActiveCells.ToArray();
+        if(sites.Length==0) return;
+        int mid=sites.Length/2;
+        settlement=new IntVec3(sites.Select(c=>c.x).Order().ElementAt(mid),0,
+            sites.Select(c=>c.z).Order().ElementAt(mid));
+        int radiusSquared=sites.Select(c=>c.DistanceToSquared(settlement)).Order().ElementAt((sites.Length-1)*4/5);
+        outskirts=Math.Clamp((int)Math.Sqrt(radiusSquared)+8,16,60);
+    }
+    internal bool AtOutskirts(IntVec3 cell) => !settlement.IsValid || cell.InHorDistOf(settlement,outskirts);
+
     void SaveApproaches()
     {
         Scribe_Collections.Look(ref approaches,"nwApproaches",LookMode.Deep);
+        Scribe_Values.Look(ref settlement,"nwSettlement",IntVec3.Invalid);
+        Scribe_Values.Look(ref outskirts,"nwOutskirts");
         Scribe_Values.Look(ref firstRoute,"nwFirstRoute");
         approaches??=new();
     }
@@ -68,7 +89,9 @@ public partial class WatchMap
 
     void AdmitWave()
     {
-        int allowed=Math.Max(0,NW.Game.settings.limit-Count);
+        // Only a pending first boss can use the exception. Never refill an admitted slot.
+        if(queuedBoss!=null && (NW.Game.settings.mutantPercent==0 || HasBoss)) queuedBoss=null;
+        int allowed=Rules.ArrivalRoom(NW.Game.settings.limit,Count,night==7 && queuedBoss!=null);
         if(pending>allowed)
         {
             int cut=pending-allowed;
@@ -114,14 +137,13 @@ public partial class WatchMap
             foreach(var cell in GenRadial.RadialCellsAround(a.entry,8,true))
             {
                 if(!CellRect.WholeMap(map).IsOnEdge(cell) || !CanEnter(cell)) continue;
-                SpawnArrival(cell);
+                SpawnArrival(cell,index==0);
                 a.remaining--; pending--; budget--;
                 if(trackingHorde) arrivals++;
                 if(--slots==0 || a.remaining==0) break;
             }
             if(before==a.remaining) CheckBlocked(a);
             else a.blocked=0;
-            if(queuedBoss!=null || packRemaining>0) break;
         }
         firstRoute=(start+1)%approaches.Count;
         waveEntry=approaches[0].entry;

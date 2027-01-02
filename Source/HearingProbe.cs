@@ -5,6 +5,32 @@ public partial class WatchGame
 {
     static int expiry, heardId, originalQueue;
     static IntVec3 soundOrigin;
+    void CompareFields(Map map)
+    {
+        var prior=new SoundField(map){useHeap=true};
+        var current=new SoundField(map);
+        foreach(int radius in new[]{5,16,28,40})
+        {
+            var center=map.Center;
+            prior.Spread(center,radius);
+            current.Spread(center,radius);
+            foreach(var c in CellRect.CenteredOn(center,radius).ClipInsideMap(map))
+                Require(prior.Cost(c)==current.Cost(c),"sound field mismatch at "+c);
+            double Time(SoundField field)
+            {
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                for(int j=0;j<80;j++)field.Spread(center,radius);
+                return timer.Elapsed.TotalMilliseconds;
+            }
+            for(int j=0;j<3;j++)
+            {
+                double a=0,b=0;
+                if(j==1){b=Time(current);a=Time(prior);}
+                else {a=Time(prior);b=Time(current);}
+                Note($"Acoustics {radius} trial {j+1} heap {a:F2} buckets {b:F2} ms per 80 fields");
+            }
+        }
+    }
     void HearingProbe(Map map,int n)
     {
         Find.TickManager.CurTimeSpeed=TimeSpeed.Paused;
@@ -31,17 +57,18 @@ public partial class WatchGame
             Require(w.NextRisen(ref cursor)==null,"tracker accessible at night");
             AtHour(map,6);
             w.MapComponentTick();
-            Require(w.ProbePending==0 && w.ClearByDusk,"daytime deadline");
+            Require(w.ProbePending==0 && w.rewards.Any(r=>r.night==7),"dawn survival reward");
             var first=w.NextRisen(ref cursor);
             Require(first!=null && w.NextRisen(ref cursor)!=first,"tracker failed to advance");
             map.fogGrid.Refog(CellRect.SingleCell(first.Position));
             Require(!w.Trackable(first),"revealed fogged survivor");
             first.Destroy();
             Require(!w.Trackable(first),"stale tracker");
-            Note("Daylight, fog, despawn, queue expiry and reward deadline passed");
+            Note("Daylight, fog, despawn, queue expiry and dawn reward passed");
             Note("DONE");step=-1;Root.Shutdown();
             return;
         }
+        CompareFields(map);
         Require(DefDatabase<JobDef>.GetNamed("Play_Horseshoes").driverClass==typeof(HorseshoeGame),"horseshoe driver");
         Find.Storyteller.def=NW.Def<StorytellerDef>("Mara");
         Find.Storyteller.Notify_DefChanged();

@@ -26,12 +26,12 @@ public sealed class HorseshoeGame : JobDriver_PlayHorseshoes
     }
 }
 
-public sealed class ShotNoise : ThingComp
+public sealed partial class ShotNoise : ThingComp
 {
     public override void Notify_UsedVerb(Pawn pawn,Verb verb)
     {
         if(pawn.Spawned && verb?.EquipmentSource?.def.IsRangedWeapon==true && !verb.verbProps.IsMeleeAttack)
-            pawn.Map.GetComponent<WatchMap>().Noise(pawn.Position,28);
+            pawn.Map.GetComponent<WatchMap>().Gunfire(pawn.Position,verb.EquipmentSource.def,false);
     }
 }
 
@@ -42,10 +42,46 @@ internal sealed class SoundField
     readonly Map map;
     readonly int width;
     readonly int[] distance, loss, stamp;
-    readonly PriorityQueue<int,int> frontier=new();
-    int generation;
-    internal SoundField(Map map)
+    // Integer costs only increase. Pop one distance bucket at a time instead of
+    // maintaining a heap for every reachable tile in a burst of gunfire.
+    List<int>[] buckets=new List<int>[Rules.Loud*10+1];
+#if NW_TEST
+    readonly PriorityQueue<int,int> reference=new();
+    internal bool useHeap;
+#endif
+    int cursor;
+    void Push(int cell,int cost)
     {
+#if NW_TEST
+        if(useHeap){reference.Enqueue(cell,cost);return;}
+#endif
+        if(cost>=buckets.Length) Array.Resize(ref buckets,cost+1);
+        (buckets[cost]??=new()).Add(cell);
+    }
+    bool Pop(int budget,out int cell,out int cost)
+    {
+#if NW_TEST
+        if(useHeap) return reference.TryDequeue(out cell,out cost);
+#endif
+        while(cursor<=budget && cursor<buckets.Length)
+        {
+            if(buckets[cursor] is {Count:>0} entries)
+            {
+                cell=entries[^1];
+                entries.RemoveAt(entries.Count-1);
+                cost=cursor;
+                return true;
+            }
+            cursor++;
+        }
+        cell=cost=0;
+        return false;
+    }
+    int generation;
+    readonly bool exploredOnly;
+    internal SoundField(Map map,bool exploredOnly=false)
+    {
+        this.exploredOnly=exploredOnly;
         this.map=map;
         width=map.Size.x;
         int n=width*map.Size.z;
@@ -73,7 +109,7 @@ internal sealed class SoundField
         {
             stamp[i]=generation;
             distance[i]=int.MaxValue;
-            loss[i]=Barrier(map.edificeGrid[i]);
+            loss[i]=exploredOnly && map.cellIndices.IndexToCell(i).Fogged(map) ? 100000 : Barrier(map.edificeGrid[i]);
         }
         return loss[i];
     }
@@ -81,13 +117,13 @@ internal sealed class SoundField
     internal void Spread(IntVec3 origin,int radius)
     {
         if(++generation==int.MaxValue) { Array.Clear(stamp); generation=1; }
-        frontier.Clear();
+        cursor=0;
         int start=origin.z*width+origin.x;
         Prepare(start);
         distance[start]=0;
-        frontier.Enqueue(start,0);
+        Push(start,0);
         int budget=radius*10;
-        while(frontier.TryDequeue(out int i,out int cost))
+        while(Pop(budget,out int i,out int cost))
         {
             if(distance[i]!=cost || cost+10>budget) continue;
             int x=i%width;
@@ -105,7 +141,7 @@ internal sealed class SoundField
                     // A diagonal cannot bypass a corner or cross two layers for one cost.
                     if(diagonal && (Prepare(i+dx)>0 || Prepare(row)>0)) continue;
                     distance[j]=next;
-                    frontier.Enqueue(j,next);
+                    Push(j,next);
                 }
             }
         }
@@ -125,23 +161,53 @@ public partial class WatchMap
     int soundTick=-1;
 
     public void Noise(IntVec3 origin,int radius)
+        => Broadcast(origin,radius,false);
+
+    internal void Broadcast(IntVec3 origin,int radius,bool global)
     {
         if(radius<=0 || !origin.InBounds(map) || Count==0) return;
         if(soundTick!=NW.Now) { soundTick=NW.Now; recentSounds.Clear(); }
-        if(recentSounds.TryGetValue(origin,out int previous) && previous>=radius) return;
-        recentSounds[origin]=radius;
+        int level=global ? int.MaxValue : radius;
+        if(recentSounds.TryGetValue(origin,out int previous) && previous>=level) return;
+        recentSounds[origin]=level;
         bool spread=false;
+        Risen mother=null,distantMother=null;
+        int signal=0;
         foreach(var z in Zombies)
         {
-            if(!z.Spawned || z.Downed || !z.Position.InHorDistOf(origin,radius)) continue;
+            if(!z.Spawned || z.Downed) continue;
+            if(!z.Position.InHorDistOf(origin,radius))
+            {
+                if(global && NW.State(z) is Risen distant)
+                {
+                    distant.HearDirection(origin);
+                    if(distant.Broodmother && !distant.IsSearching) distantMother=distant;
+                }
+                continue;
+            }
             if(!spread)
             {
                 (sound??=new SoundField(map)).Spread(origin,radius);
                 spread=true;
             }
             int cost=sound.Cost(z.Position);
-            if(cost<=radius*10) NW.State(z)?.Hear(origin,Math.Max(1,radius-cost/15));
+            if(NW.State(z) is not Risen listener) continue;
+            if(cost>radius*10)
+            {
+                if(global)
+                {
+                    listener.HearDirection(origin);
+                    if(listener.Broodmother && !listener.IsSearching) distantMother=listener;
+                }
+                continue;
+            }
+            int strength=Math.Clamp(radius-cost/15,1,34);
+            listener.Hear(origin,strength);
+            if(listener.Broodmother && listener.heard==origin) { mother=listener; signal=strength; }
         }
+        // Finish local hearing first. A relay is a memory, never another sound.
+        if(mother!=null) mother.Relay(origin,signal);
+        else if(distantMother!=null) distantMother.Relay(distantMother.bearing,0);
     }
 
     readonly Dictionary<int,IntVec3> positions=new();
@@ -169,13 +235,33 @@ public partial class Risen
     bool pursuing;
     internal void SetPursuit(bool active) => pursuing=active;
     bool wasExposed;
+    int nextRelay;
+    internal void Relay(IntVec3 origin,int strength)
+    {
+        if(!Broodmother || !pawn.Spawned || pawn.Dead || pawn.Downed || NW.Now<nextRelay) return;
+        nextRelay=NW.Now+180;
+#if NW_TEST
+        long before=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
+        foreach(var other in pawn.Map.GetComponent<WatchMap>().Zombies)
+            if(other!=pawn && other.Spawned && !other.Dead && !other.Downed)
+            {
+                if(strength==0) NW.State(other)?.HearDirection(origin,shared:true);
+                else NW.State(other)?.Hear(origin,strength);
+            }
+#if NW_TEST
+        WatchGame.relayTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-before;
+#endif
+    }
     void Reassess()
     {
         var map=pawn.Map;
         bool day=!Rules.Night(GenLocalDate.HourInteger(map));
         var job=pawn.CurJob;
         var watch=map.GetComponent<WatchMap>();
-        bool exposed=(day && NW.Game.settings.sunlight>0 && pawn.Position.InSunlight(map)) || watch.Lit(pawn.Position);
+        if(approaching && (!watch.trackingHorde || watch.AtOutskirts(pawn.Position)))
+            drifting=approaching=false;
+        bool exposed=watch.Lit(pawn.Position);
         if(exposed)
         {
             if(!wasExposed || pursuing || strikeAt!=0)
@@ -195,10 +281,10 @@ public partial class Risen
         if(job.def==JobDefOf.AttackMelee && job.targetA.Thing is Pawn target)
         {
             if(target.Map!=map || target.Dead || target.Downed || !pawn.Position.InHorDistOf(target.Position,16)
-               || day && (watch.Lit(target.Position) || NW.Game.settings.sunlight>0 && target.Position.InSunlight(map))
+               || day && watch.Lit(target.Position)
                || !GenSight.LineOfSight(pawn.Position,target.Position,map))
                 pawn.jobs.StopAll();
-            else See(target.Position);
+            else See(target);
             return;
         }
         if(!IsSearching && (pursuing || !day && job.def==JobDefOf.AttackMelee))
@@ -207,11 +293,20 @@ public partial class Risen
             pawn.jobs.StopAll();
             return;
         }
+        if(job.def==JobDefOf.AttackMelee && job.targetA.Thing is Transmitter targetRadio)
+        {
+            if(!TargetsRadio(targetRadio,day) || watch.Targets(false).Any(t=>t.Spawned && !t.Downed &&
+                pawn.Position.DistanceToSquared(t.Position)<256 && (!day || !watch.Lit(t.Position)) &&
+                GenSight.LineOfSight(pawn.Position,t.Position,map))) pawn.jobs.StopAll();
+            return;
+        }
         if(day && job.def==JobDefOf.AttackMelee && job.targetA.Thing is Building)
         {
             pawn.jobs.StopAll();
             return;
         }
+        if(day && signalRunner && job.def==JobDefOf.Goto && IsSearching &&
+            (!pursuing || !job.targetA.Cell.InHorDistOf(heard,1.5f))) pawn.jobs.StopAll();
         if(day || job.def!=JobDefOf.Goto && job.def!=JobDefOf.AttackMelee && job.def!=JobDefOf.Wait) return;
         if(job.targetA.Thing is Building barrier && IsSearching &&
             (barrier is Building_Door { Open:true } || pawn.CanReach(heard,PathEndMode.OnCell,Danger.Deadly)
@@ -241,6 +336,9 @@ public partial class Risen
     internal bool IsSearching => Awake && heard.IsValid;
     void SaveInterest()
     {
+        Scribe_Values.Look(ref bearing,"nwBearing",IntVec3.Invalid);
+        Scribe_Values.Look(ref bearingUntil,"nwBearingUntil");
+        Scribe_Values.Look(ref nextRelay,"nwNextRelay");
         Scribe_Values.Look(ref interest,"nwInterest");
         Scribe_Values.Look(ref lastStimulus,"nwStimulus",-1);
         Scribe_Values.Look(ref pursuing,"nwPursuing");
@@ -258,15 +356,18 @@ public partial class Risen
         interest=Math.Max(strength,same?faded:0);
         lastStimulus=now;
         alertUntil=now+lifetime;
+        bearingUntil=0;
         heard=source;
     }
 
-    internal void See(IntVec3 c)
+    internal void See(Pawn target)
     {
         // Never use a live victim reference as a substitute for line of sight.
-        heard=c;
+        bearingUntil=0;
+        heard=target.Position;
         interest=35;
         lastStimulus=NW.Now;
         alertUntil=NW.Now+Rules.Hour;
+        if(Broodmother && target.RaceProps.Humanlike && !NW.Undead(target)) Relay(heard,25);
     }
 }

@@ -17,17 +17,27 @@ public partial class WatchMap
             return hours>=24 ? $"Horde in {hours/24}d {hours%24}h" : hours>0 ? $"Horde in {hours}h" : "Horde at dusk";
         }
     }
+    internal int Estimate(int upcoming)=>Math.Max(FirstBossDue(upcoming)?1:0,Rules.Wave(upcoming,map.mapPawns.FreeColonistsSpawnedCount,
+        NW.Game.settings.limit,Count,Math.Clamp(Find.Storyteller.difficulty.threatScale,.3f,2.5f),
+        map.PlayerWealthForStoryteller));
     internal string Forecast
     {
         get
         {
             if(!map.IsPlayerHome) return "No settlement waves on this map.";
             if(!NW.Active) return $"Waves paused after night {night}. Select Mara to resume at dusk.";
-            if(trackingHorde) return $"{arrivals} arrived   ·   {pending} queued   ·   {slain} killed   ·   {breaches} breaches";
-            int next=Rules.NextHorde(night);
-            int size=Rules.Wave(next,map.mapPawns.FreeColonistsSpawnedCount,NW.Game.settings.limit,Count,
-                Math.Clamp(Find.Storyteller.difficulty.threatScale,.3f,2.5f),map.PlayerWealthForStoryteller);
-            return $"Night {next} at 20:00   ·   About {size} incoming with current wealth, defenders and population";
+            if(monitoring && !waitingForDusk && Rules.Night(lastHour))
+            {
+                string now=trackingHorde ? $"{arrivals} entered · {slain} killed · {breaches} breaches" :
+                    Rules.Rest(night) ? "Recovery" : night<3 ? "Preparation" : "Nightfall";
+                return $"{now}   ·   {pending} queued   ·   {Count+pending} potential threats";
+            }
+            int next=night+1, size=Estimate(next);
+            string type=next<3 ? "Preparation" : Rules.Rest(next) ? "Recovery" : Rules.Horde(next) ? "Horde" : "Wave";
+            string warning=Rules.Horde(next) && Count>0 ? " · Idle zombies approach" : "";
+            string incoming=!Rules.Scheduled(next) ? "No wave" : size==0 ? "At limit · 0 incoming" : $"~{size} incoming";
+            if(FirstBossDue(next)) incoming=Count>=NW.Game.settings.limit ? "1 boss over limit" : $"~{size} incl. boss";
+            return $"Night {next} · {type} at 20:00 · {incoming} · ~{Count+size} total{warning}";
         }
     }
 }
@@ -37,8 +47,16 @@ public sealed class Alert_NextHorde : Alert
     WatchMap CurrentWatch => Find.CurrentMap?.GetComponent<WatchMap>();
     public override AlertReport GetReport() => CurrentWatch?.Watching==true && WorldRendererUtility.DrawingMap;
     public override string GetLabel() => CurrentWatch?.Countdown ?? "Nightwatch";
-    public override TaggedString GetExplanation() =>
-        CurrentWatch?.Forecast+"\n\nClick to open the watch panel.";
+    public override TaggedString GetExplanation()
+    {
+        var w=CurrentWatch;
+        if(w==null) return "Nightwatch";
+        int next=Rules.NextHorde(w.night);
+        return w.Forecast+$"\n\n{w.Count} already here. Wave limit {NW.Game.settings.limit}."+
+            (w.trackingHorde ? "" : $"\nNext horde · Night {next} · about {w.Estimate(next)} new arrivals.")+
+            (w.FirstBossDue(next) ? "\nNight 7 reserves one boss even at the limit. Escorts need room." : "")+
+            "\nEstimates change with defenders, wealth and room under the limit. Click to open Watch.";
+    }
     protected override void OnClick() => Find.MainTabsRoot.SetCurrentTab(NW.Def<MainButtonDef>("Watch"));
 }
 
@@ -50,7 +68,7 @@ public sealed class WatchPanel : MainTabWindow
 #if NW_TEST
     internal void ShowReadiness() { defenses=true; refresh=0; }
 #endif
-    int cursor,visible;
+    int cursor,visible,ready,total,remote;
     readonly List<Fever> cases=new();
     Vector2 scroll;
     Map previous;
@@ -66,14 +84,18 @@ public sealed class WatchPanel : MainTabWindow
     internal void Refresh(WatchMap watch)
     {
         cases.Clear();
-        foreach(var p in watch.Targets(true))
+        foreach(var p in watch.Targets(true).Concat(watch.RescuedPatients()))
         {
-            if(p.Dead || p.Position.Fogged(watch.map)) continue;
+            if(watch.PatientLocation(p) is not Pawn at || at.Position.Fogged(watch.map)) continue;
             foreach(var h in p.health.hediffSet.hediffs)
                 if(h is Fever f) cases.Add(f);
         }
-        cases.Sort((a,b)=>a.Hours.CompareTo(b.Hours));
+        cases.Sort((a,b)=>a.Deadline.CompareTo(b.Deadline));
         visible=watch.Zombies.Count(z=>watch.Trackable(z));
+        total=ready=remote=0;
+        bool online=watch.Online;
+        foreach(var d in watch.fort)
+            if(d.Decoy && d.Owned) { total++; if(!d.Busy) ready++; if(online && d.receiver && !d.Busy && d.Power.PowerOn) remote++; }
         readiness.Refresh(watch.map);
         refresh=NW.Now+60;
     }
@@ -138,16 +160,24 @@ public sealed class WatchPanel : MainTabWindow
         else if(NW.Now>=refresh) Refresh(watch);
         float w=r.width;
         Text.Font=GameFont.Medium;
-        Label(0,0,w-205,"Nightwatch   /   "+map.Parent.LabelCap,cyan,34);
+        Label(0,0,w-353,("Nightwatch   /   "+map.Parent.LabelCap).Truncate(w-354),cyan,34);
         Text.Font=GameFont.Small;
         if(watch.Watching) Label(w-181,6,180,watch.Countdown,amber);
+        if(Widgets.ButtonText(new Rect(w-346,0,149,32),"Sound preview"))
+        {
+            Close();
+            SoundPreview.Choose(map);
+            return;
+        }
         Label(0,39,w,watch.Forecast);
         bool light=!Rules.Night(GenLocalDate.HourInteger(map));
-        string status=watch.Report;
+        string status=light && watch.Watching
+            ? $"{watch.Count} here   ·   Limit {NW.Game.settings.limit}" : watch.Report;
+        if(!light && watch.AwaitingDawn) status+="   ·   Survive until 06:00";
         if(light && watch.Count>0)
         {
             status+=visible==0?"   ·   None visible":$"   ·   {visible} visible";
-            if(watch.ClearByDusk) status+="   ·   Clear before 20:00";
+            status+="   ·   Cleanup optional";
             if(visible>0 && Widgets.ButtonText(new Rect(w-125,62,125,29),"Find next"))
             {
                 var next=watch.NextRisen(ref cursor);
@@ -169,7 +199,10 @@ public sealed class WatchPanel : MainTabWindow
             RewardBar(watch,w,r.height-37);
             return;
         }
-        Label(0,105,w-210,$"Gray fever   /   {cases.Count} infections on this map",cyan);
+        int urgent=cases.Count(f=>f.Deadline<=1);
+        string devices=total>0 ? $"   |   Decoys {ready}/{total} idle · {remote} remote" : "";
+        Label(0,105,w-210,$"Gray fever {cases.Count} · {urgent} urgent"+devices,
+            urgent>0 ? amber : cyan);
         Label(0,131,202,"Patient");
         Label(205,131,145,"Location");
         Label(350,131,150,"Untreated time");
@@ -181,23 +214,37 @@ public sealed class WatchPanel : MainTabWindow
         for(int i=0;i<cases.Count;i++)
         {
             var f=cases[i];
-            if(f.pawn.Map!=map || f.pawn.Dead) continue;
+            if(watch.PatientLocation(f.pawn) is not Pawn at || at.Position.Fogged(map)) continue;
             float y=i*36;
             if((i&1)==0) Widgets.DrawLightHighlight(new Rect(0,y,w-20,34));
             if(Widgets.ButtonText(new Rect(2,y+2,193,30),f.pawn.LabelShort.Truncate(178)))
             {
                 Close();
-                CameraJumper.TryJumpAndSelect(f.pawn);
+                CameraJumper.TryJumpAndSelect(at);
                 break;
             }
             Label(205,y+5,142,(f.Part?.Label ?? "Systemic").Truncate(138));
             Label(350,y+5,147,$"{f.Hours:F1} h"+(f.TryGetComp<HediffComp_TendDuration>()?.IsTended==true?"  ·  tended":""),
                 f.Hours<=6 ? amber : null);
-            Label(502,y+5,195,f.RequiresSerum ? "Serum required" : $"Serum or amputate ≤ {f.LocalHours:F1} h");
+            string time=f.LocalHours<=1 ? $"{Math.Ceiling(60*f.LocalHours)} min" : $"{f.LocalHours:F1} h";
+            Label(502,y+5,195,f.RequiresSerum ? "Serum required" : $"Serum or amputate ≤ {time}",f.Deadline<=1?amber:null);
         }
         Widgets.EndScrollView();
         Widgets.DrawLineHorizontal(0,bottom+4,w);
         Label(0,bottom+13,w,"Last horde report",cyan);
+        if((watch.currentBreaches.Count>0 || watch.lastBreaches.Count>0) &&
+            Widgets.ButtonText(new Rect(w-195,bottom+8,195,30),"Locate breaches"))
+        {
+            IEnumerable<FloatMenuOption> Locations(List<IntVec3> cells,string period) =>
+                cells.Where(c=>c.InBounds(map)).GroupBy(c=>c).Select(g=>
+                new FloatMenuOption($"{period} · {g.Key.x}, {g.Key.z}  ×{g.Count()}",()=>{
+                    Close();
+                    CameraJumper.TryJump(new TargetInfo(g.Key,map));
+                }));
+            var locations=Locations(watch.currentBreaches,"Active horde")
+                .Concat(Locations(watch.lastBreaches,"Last horde")).ToList();
+            if(locations.Count>0) Find.WindowStack.Add(new FloatMenu(locations));
+        }
         Label(0,bottom+42,w,watch.lastReport ?? "A report will appear after the first horde ends.",h:52);
         RewardBar(watch,w,r.height-37);
     }

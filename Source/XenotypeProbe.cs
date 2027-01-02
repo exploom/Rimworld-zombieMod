@@ -20,7 +20,6 @@ public partial class WatchGame
     void XenotypeProbe(Map map,int n)
     {
         Find.TickManager.CurTimeSpeed=TimeSpeed.Paused;
-        settings.sunlight=0;
         var center=map.Center+new IntVec3(18,0,8);
         var cases=DefDatabase<XenotypeDef>.AllDefsListForReading.ToList();
         cases.Add(XenotypeDefOf.Baseliner); // custom mix as the final sample

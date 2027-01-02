@@ -14,6 +14,19 @@ void Check(bool ok, string what)
     assertions++;
 }
 int Wave(int night,int count=0,float wealth=20000) => Rules.Wave(night,3,100,count,1,wealth);
+foreach(var (gun,range) in new[]{
+    ("Gun_Autopistol",16),("Gun_Revolver",16),("Gun_AssaultRifle",28),
+    ("Gun_PumpShotgun",40),("Bow_Short",8),("Weapon_GrenadeFrag",0),
+    ("Gun_MiniTurret",40),("Gun_TurretFoam",0),("Gun_AutocannonTurret",int.MaxValue),
+    ("Gun_TurretSniper",int.MaxValue),("Artillery_Mortar",int.MaxValue),
+    ("Gun_Minigun",int.MaxValue),("OtherMod_CustomGun",28)})
+    Check(Rules.WeaponRange(gun,gun.Contains("Turret"))==range,"sound range "+gun);
+Check(Rules.WeaponRange("OtherMod_CustomGun",true)==40,"unknown turret");
+Check(Rules.Deadline(12,.25f,false)==.25f && Rules.Deadline(12,.25f,true)==12 &&
+    Rules.Deadline(.1f,1,false)==.1f,"urgent treatment order");
+foreach(var (mode,range,watts,seconds) in new[]{(0,20,100,30),(1,40,300,60),(2,int.MaxValue,1000,180)})
+    Check(Rules.DecoyRange(mode)==range && Rules.DecoyWatts(mode)==watts &&
+        Rules.DecoyCooldown(mode)==seconds*60,"decoy settings "+mode);
 Check(Wave(3)==8 && Wave(7)==34,"starting horde sizes");
 foreach(var (night,rate) in new[]{(2,0),(3,2),(7,2),(8,5),(14,5),(15,10),(22,10),(1000,10)})
 {
@@ -32,12 +45,21 @@ Check(Late(4,300000)<Late(10,300000) && Late(10,160000)<Late(10,300000),"adaptiv
 Check(Late(4,300000)==341 && Late(10,300000)==502,"night 91 guide examples");
 Check(Rules.Wave(175,35,Rules.MaxLimit,0,1,300000)==1500,"maximum horde reachable");
 Check(Rules.Mutants.Concat(Rules.Bosses).Distinct().Count()==20,"20 kinds");
-Check(Rules.Exposure(100,true,false)==25 && Rules.Exposure(100,true,true)==100 &&
-    Rules.Exposure(0,true,false)==0 && Rules.Exposure(250,false,true)==250,"Sunscar and UV");
+Check(Rules.SunFactor(false)==0.5f && Rules.SunFactor(true)==0.875f,"daylight penalties");
+Check(Rules.Survived(3,3,-1,1) && Rules.Survived(7,7,6,1) && !Rules.Survived(7,7,6,0) &&
+    !Rules.Survived(7,7,7,1) && !Rules.Survived(3,-1,2,1) &&
+    !Rules.Survived(2,2,-1,1) && !Rules.Survived(8,8,7,1),"survival reward boundaries");
 foreach(int night in new[]{7,14,21,91})
-    Check(Enumerable.Range(0,100).Count(i=>Rules.BossRoll(night,3,1,false,i))==30,"boss chance "+night);
+    Check(Enumerable.Range(0,100).Count(i=>Rules.BossRoll(night,3,1,false,i))==(night==7?100:30),"boss chance "+night);
 Check(!Rules.BossRoll(6,3,30,false,0) && !Rules.BossRoll(7,0,30,false,0)
-    && !Rules.BossRoll(14,3,30,true,0) && !Rules.BossRoll(7,3,0,false,0),"boss exclusions");
+    && !Rules.BossRoll(14,3,30,true,0) && !Rules.BossRoll(14,3,0,false,0)
+    && !Rules.BossRoll(7,3,0,true,0) && !Rules.BossRoll(7,0,0,false,0),"boss exclusions");
+foreach(int present in new[]{495,499,500,501,1500})
+{
+    bool first=Rules.BossRoll(7,3,0,false,99);
+    Check(first && Rules.ArrivalRoom(500,present,first)==Math.Max(1,500-present),"reserved first boss");
+    Check(Rules.ArrivalRoom(500,present,false)==Math.Max(0,500-present),"no bonus slots for escorts");
+}
 for(int n=7;n<=700;n+=7)
 {
     Check(Rules.Horde(n) && !Rules.Rest(n),"weekly");
@@ -93,16 +115,27 @@ var root="Nightwatch/1.7";
 var defs=Directory.EnumerateFiles(root+"/Defs","*.xml").SelectMany(f=>XDocument.Load(f).Root.Elements()).ToArray();
 foreach(var group in defs.GroupBy(d=>d.Name+"."+(string)d.Element("defName"))) Check(group.Count()==1,"duplicate "+group.Key);
 Check(defs.Count(d=>d.Name=="SitePartDef")==8,"7 sites plus emergency");
+var radio=defs.Single(d=>d.Name=="ThingDef" && (string)d.Element("defName")=="NW_Transmitter");
+Check((string)radio.Element("thingClass")=="Nightwatch.Transmitter" &&
+    (string)radio.Element("tickerType")=="Normal" && radio.Element("designationCategory")==null,"site transmitter");
+Check(defs.Any(d=>d.Name=="JobDef" && (string)d.Element("defName")=="NW_Transmit" &&
+    (string)d.Element("driverClass")=="Nightwatch.StartTransmission"),"radio activation job");
 var security=defs.Where(d=>d.Name=="ThingDef" && d.Element("defName")!=null &&
     (d.Element("designationCategory")?.Value=="Security" || (string)d.Attribute("ParentName")=="NW_SurfaceDefense"))
     .ToDictionary(d=>d.Element("defName").Value);
 var stages=new Dictionary<string,string>{
-    [""]="Palisade Spikes Board Alarm Flare Snare", ["Stonecutting"]="Wall",
+    [""]="Palisade Spikes Board Alarm Flare Snare Decoy", ["Stonecutting"]="Wall",
     ["Smithing"]="Wire Security Tower Trench", ["Autodoors"]="Blast",
     ["MicroelectronicsBasics"]="Fence Piston Motion UV", ["NW_Mechanical"]="Shutter Retractable",
     ["NW_Automation"]="Console"
 };
-Check(security.Count==19,"19 security structures");
+Check(security.Count==20,"20 security structures");
+var rattle=defs.Single(d=>d.Name=="ThingDef" && (string)d.Element("defName")=="NW_Rattle");
+var stock=defs.Single(d=>(string)d.Element("defName")=="NW_Rattles");
+Check(stock.Element("thingDefs").Value=="NW_Rattle" && (int)stock.Element("max")==5,"decoy stock");
+Check((int)rattle.Element("costList").Element("Steel")==3 && rattle.Descendants("recipeUsers")
+    .Elements().Select(d=>d.Value).SequenceEqual(new[]{"CraftingSpot","TableMachining"}),"decoy recipe");
+Check(File.ReadAllBytes(root+"/Sounds/Nightwatch/Rattle.wav").AsSpan(0,4).SequenceEqual("RIFF"u8),"decoy sound");
 foreach(var stage in stages)
     foreach(var name in stage.Value.Split(' '))
         Check((security["NW_"+name].Element("researchPrerequisites")?.Value??"")==stage.Key,"unlock "+name);
@@ -209,10 +242,14 @@ if(args.Contains("--release"))
     var types=meta.TypeDefinitions.Select(h=>meta.GetString(meta.GetTypeDefinition(h).Name)).ToHashSet();
     foreach(var required in new[]{"FortressOverlay","Alert_FortressOpen","Alert_FortressConfirm",
         "SoundField","ShotNoise","HorseshoeGame","Approach","Readiness",
+        "SoundPreview","Toss","ThrownLure","Ringing","Lures",
+        "Transmitter","StartTransmission","Alert_Transmission","EvacuationResult",
         "WatchPanel","Alert_NextHorde","ZombieFactor","ResetSnare","Evacuate","QuietWait",
         "RewardWindow","NightReward","RewardPack","SurvivorLook","SurvivorNode","SurvivorWorker"})
         Check(types.Contains(required),"release includes "+required);
     Check(!meta.MethodDefinitions.Any(h=>meta.GetString(meta.GetMethodDefinition(h).Name).Contains("Probe")),"test code excluded");
+    Check(!meta.FieldDefinitions.Any(h=>meta.GetString(meta.GetFieldDefinition(h).Name) is
+        "useHeap" or "forceRescueRoll" or "blockGearDrop" or "rejectClinic" or "signalStage"),"test switches excluded");
     Check(meta.AssemblyReferences.All(h=>!meta.GetString(meta.GetAssemblyReference(h).Name).Contains("Harmony")),"standalone");
     Check(File.Exists("Nightwatch/About/Preview.png"),"mod preview");
     Check(XDocument.Load("Nightwatch/About/About.xml").Root.Element("supportedVersions").Value=="1.7","target");

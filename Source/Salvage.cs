@@ -3,12 +3,24 @@ namespace Nightwatch;
 
 public partial class WatchMap
 {
+    bool rescuePending;
+#if NW_TEST
+    internal bool rejectClinic, forceRescueRoll;
+    internal int lastClinic=>lastRescue;
+#endif
     public void RequestRescue()
     {
-        if (!map.IsPlayerHome || NW.Now-lastRescue<3*Rules.Day || !Rand.Chance(.4f)) return;
-        lastRescue=NW.Now;
+        if (rescuePending || !NW.Active || !map.IsPlayerHome || NW.Now-lastRescue<3*Rules.Day) return;
+#if NW_TEST
+        if(!forceRescueRoll)
+#endif
+        if(!Rand.Chance(.4f)) return;
+        rescuePending=true;
         // Avoid generating quests inside a damage notification.
-        LongEventHandler.ExecuteWhenFinished(()=> { if(map.IsPlayerHome && NW.Active) Offer(true,Rules.Course); });
+        LongEventHandler.ExecuteWhenFinished(()=>{
+            try { if(Find.Maps.Contains(map) && map.IsPlayerHome && NW.Active) Offer(true,Rules.Course); }
+            finally { rescuePending=false; }
+        });
     }
     void Offer(bool rescue,int available)
     {
@@ -17,6 +29,9 @@ public partial class WatchMap
         bool Nearby(PlanetTile dest)
         {
             if(!rescue) return true;
+#if NW_TEST
+            if(rejectClinic) return false;
+#endif
             int there=CaravanArrivalTimeEstimator.EstimatedTicksToArrive(map.Tile,dest,null);
             int back=CaravanArrivalTimeEstimator.EstimatedTicksToArrive(dest,map.Tile,null);
             journey=there+back;
@@ -33,6 +48,8 @@ public partial class WatchMap
             slate.Set("site",site);
             slate.Set("points",100f);
             var q=QuestUtility.GenerateQuestAndMakeAvailable(NW.Def<QuestScriptDef>("LastCall"),slate);
+            if(q==null) return;
+            lastRescue=NW.Now;
             q.description += $"\n\nTravel estimate: {journey/(float)Rules.Hour:F1} h round trip before searching. Untreated course: 48 h. Travel speed and rest may change this estimate.";
             QuestUtility.SendLetterQuestAvailable(q);
         }
@@ -116,6 +133,13 @@ public class Salvage : GenStep
                 c.GetPlant(map)?.Destroy();
                 if(!c.Standable(map) || rect.Contains(c)) map.terrainGrid.SetTerrain(c,TerrainDefOf.Concrete);
                 if(!rect.Contains(c)) continue;
+                // The military radio sits in an open courtyard. A closed room
+                // would keep the whole daylight wave outside its line of sight.
+                if(type==5 && r==0)
+                {
+                    map.roofGrid.SetRoof(c,null);
+                    continue;
+                }
                 if(rect.IsOnEdge(c))
                 {
                     if(c==door) GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Door,stuff),c,map);
@@ -132,6 +156,8 @@ public class Salvage : GenStep
                 GenSpawn.Spawn(item,mid+new IntVec3(-2,0,1),map);
             }
             if(serum && r==doseRoom) Drop(NW.Def<ThingDef>("Serum"),mid,map);
+            if(type==5 && r==0)
+                GenSpawn.Spawn(NW.Def<ThingDef>("Transmitter"),mid+IntVec3.North*2,map);
             int piles=Rand.RangeInclusive(2,4);
             for(int k=0;k<piles;k++)
             {

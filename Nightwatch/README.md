@@ -18,7 +18,7 @@ Each home settlement runs on local time. The first full night starts at the next
 | Night | What to expect |
 | --- | --- |
 | 3–6 | Larger groups arrive each night. The dusk alert marks their entry point. |
-| 7, 14, 21 and every seventh night | A horde arrives from up to three directions. Zombies already on the map keep their own memories. |
+| 7, 14, 21 and every seventh night | Idle zombies approach the settlement. New arrivals can come from three directions. The first boss can exceed the limit on night 7. |
 | 8, 15, 22 and the night after each horde | No new arrivals. Survivors wander and can still see or hear you. |
 | Other nights | Escalating attacks resume. |
 
@@ -26,40 +26,66 @@ Ordinary waves use one approach. **Every seventh night**, the same horde splits 
 
 ### Stay quiet after dusk
 
-Zombies wander independently. An exposed colonist, visitor or raider within about 16 tiles can draw an attack even in silence. Break line of sight and the dead investigate the last place they saw you. They can gather around the same noise without the whole map learning your location.
+Ordinary waves wander independently. Every seventh night, **all idle zombies already outside the settlement slowly walk toward its outskirts**, even when the population limit leaves no room for arrivals. New arrivals approach at their usual pace. Once there, the dead wander. This movement alone cannot reveal a colonist or trigger an attack on a wall. A sighting or a clear sound takes priority. An exposed colonist, visitor or raider within about 16 tiles can draw an attack even in silence. Break line of sight and the dead investigate the last place they saw you.
 
 | Sound | Maximum reach in the open |
 | --- | ---: |
 | Footsteps | 5 tiles |
-| Horseshoe landing | 8 tiles |
+| Horseshoe landing, bow or pilum | 8 tiles |
 | Mining, construction, repairs and deconstruction | 12 tiles |
 | Tin can alarm | 14 tiles |
-| Ranged weapon fire | 28 tiles |
+| Pistol or revolver | 16 tiles |
+| Throwable decoy | 18 tiles |
+| Rifle or hand-wound decoy | 28 tiles |
 | Screamer call | 32 tiles |
+| Shotgun or light turret | 40 tiles |
+| Minigun, rocket launcher, heavy turret, mortar or loud explosion | Whole map |
+
+For map-wide sounds, only listeners inside the local 40-tile sound field can pinpoint the source. Farther away, or behind enough cover, the dead slowly investigate a rough direction for up to two game hours. That clue alone cannot trigger a breach. A grenade draws attention when it explodes. Smoke and firefoam have no blast alert. Unrecognized modded guns use rifle range and unrecognized turrets use light turret range.
 
 These ranges use the game grid. Sound travels around corners and through open doors. Wood muffles a noise less than stone. Each additional layer reduces the range. A closed shutter muffles the next shot, but zombies that heard the first one still remember it.
 
 Louder and repeated disturbances hold attention longer. At night, zombies can break through doors and walls to reach a noise. If a barrier holds, nearby zombies investigating the same area can join in. When the area stays quiet they lose interest and wander again. A decoy works best if you have a covered escape route.
 
+### Divert the horde
+
+Use **Watch → Sound preview** and select an explored tile. Choose a sound to see the area where zombies can identify its source. The preview accounts for walls and doors, stays silent and leaves unexplored tiles hidden. For a map-wide sound, zombies beyond the outline can still hear a direction.
+
+**Wind a decoy.** Build a noise decoy under **Architect → Security** for 20 steel and 10 wood. Select its delay, then select a colonist and right-click the device to **Wind decoy**. The timer starts after the work finishes. Choose immediate activation or a delay of 5, 10, 20, 30 or 60 seconds. The default is 10 seconds. It rattles for 15 seconds without power and can be rewound.
+
+**Trigger it remotely.** Research Automated security, then right-click the device with a colonist to **Fit receiver** for one component. Power the receiver and a security console. Use **Noise decoys** on the console or **Remote start** on the device. Choose a mode for each activation. The receiver draws 10 W on standby. Each cycle rings for 20 seconds and needs power to sound. **Stop decoy** cancels a countdown for free. After activation, stopping early keeps the cooldown. All durations here assume normal speed.
+
+| Mode | Reach in the open | Active power | Cooldown after ringing |
+| --- | --- | ---: | ---: |
+| Low | 20 tiles | 100 W | 30 seconds |
+| Medium | 40 tiles | 300 W | 60 seconds |
+| Maximum | Whole map | 1,000 W | 180 seconds |
+
+Watch lists idle and remotely available decoys separately. A hand-wound cycle always reaches 28 tiles, even after a Maximum broadcast. Select a running decoy to see the active mode.
+
+**Throw one.** Craft throwable decoys at a crafting spot or machining table for three steel each. Select an undrafted colonist and use **Decoys** to set a carry target from zero to five. Zero turns off automatic resupply and is the default. Colonists restock from accessible supplies while undrafted. Draft a carrier, choose **Throw decoy** and select a clear, visible landing tile within 16 tiles. It rattles for five seconds. The colonist keeps their weapon and spends one decoy at launch.
+
 ### Check the Watch tab
 
-Open **Watch** or click the horde countdown on the right. Each settlement has its own forecast. The estimate uses current wealth, defenders, threat scale and room under the population limit. Those numbers can change before dusk.
+Open **Watch** or click the horde countdown on the right. Before dusk, each settlement shows estimated arrivals and the total including zombies already here. Wealth, defenders, threat scale and room under the limit can change the forecast until 20:00. A forecast of zero arrivals can still mean a horde of survivors.
 
 During a horde, Watch shows how many zombies have arrived, how many are still coming and how many have died. When zombies destroy a player wall or door, click the breach warning to jump there. At dawn, read the letter or reopen Watch to review the last horde. Deaths and damage include all causes during the attack. Damaged defenses count once each, with destroyed defenses listed separately.
 
-The gray fever list includes people and animals visible on this map. Select a name to locate the patient. The shortest untreated time appears first. Check each infected limb for its own amputation deadline. If any bite has spread, every row for that patient says **Serum required**.
+Use **Locate breaches** to revisit an entrance from the current or most recent horde, even outside a named defense group. If a rebuilt gate falls again, its count increases. Older reports may have only totals.
 
-From 06:00 until 20:00, use **Watch → Find next** to cycle through surviving zombies in explored areas, including sleepers, downed zombies and turned animals. The total includes unseen survivors. **Clear before 20:00** appears while you can still earn the previous night's reward.
+The gray fever list includes visible people and animals, sorted by the earliest treatment deadline. Select a name to locate the patient or their rescuer. Check each limb separately. A warning appears when a player patient has an hour left to prevent spread by amputation. If any bite has spread, every row for that patient says **Serum required** and the list uses time to untreated death.
+
+From 06:00 until 20:00, use **Watch → Find next** to cycle through surviving zombies in explored areas, including sleepers, downed zombies and turned animals. The total includes unseen survivors. Cleanup is optional. Every survivor can join the next fight and counts toward the arrival limit.
 
 Open **Watch → Defense readiness** for spent snares, unfinished shutter closures and power outages across your settlement. Click **Locate** to jump to a problem. A stalled shutter without power appears once. Manual equipment needs no power, and deliberately held shutters do not count as failed closure orders. Click **Gray fever** to return.
 
 ### Claim a night reward
 
-Each settlement can earn **one reward per night with zombies**. Kill every zombie before 20:00 the following evening. Sleepers, downed zombies, animals and new infections that turn into zombies all count. Traps, UV and sunlight can finish the job. Wait for the last group to arrive before claiming victory.
+At **06:00 local time**, each settlement earns one reward if a wave was scheduled, zombies were present at any point overnight and at least one colonist is alive there. Downed colonists count on the ground, in bed or in the arms of a friendly rescuer, including a rescue animal. Kidnapped colonists, people in cryptosleep and caravans away from home are excluded. You can hide all night or finish the fight early.
 
-Mara checks for zombies from 20:00 to 06:00, even on preparation and recovery nights. An empty night earns nothing. If one zombie survives night 7 past the next 20:00, the horde reward expires. Kill it on night 8 and clear the map to earn a regular reward instead.
+Preparation nights, recovery nights and nights without zombies give no reward. For example, surviving night 7 earns a horde reward even with a living boss outside. Surviving the same boss on night 8 earns nothing extra.
 
-Victory pauses the game. Pick one offer or click **Choose Later**. Open **Watch → Rewards** at that settlement to revisit saved offers. A later night, save or reload keeps the choices intact. The deadline applies to earning the reward. You can claim it whenever you like.
+The game pauses when the offer appears. Pick one option or click **Choose Later**. Reopen **Watch → Rewards** at that settlement whenever you like. Saved choices survive later nights and reloads.
 
 | Night | Choices | Poor | Normal | Good | Excellent | Legendary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -90,9 +116,11 @@ After the first week, population and wealth have more influence as the settlemen
 
 For example, on night 91 at 100% threat and 300,000 wealth with no zombies present, ten colonists face up to 500 zombies at the new default. Four colonists under those conditions face 341. Each settlement has its own timeline.
 
-Under **Options → Mod settings → Nightwatch**, adjust zombie melee damage (25–250%), movement speed (25–200%), bite infection chance (0–100% of normal risk) and direct sunlight damage (0–250%). All four default to 100%. Halving infection risk makes a 50% species risk 25%. Existing fever, UV lights and corpse decay keep their normal behavior. Adjustments made in a running game apply to that save.
+Under **Options → Mod settings → Nightwatch**, adjust zombie melee damage (25–250%), movement speed (25–200%) and bite infection chance (0–100% of normal risk). All three default to 100%. Halving infection risk makes a 50% species risk 25%. Existing fever, UV lights and corpse decay keep their normal behavior. Adjustments made in a running game apply to that save.
 
-At 06:00 the hunt ends. Direct sunlight burns the dead. They look for open shelter nearby, then try doors. Walls are safe from shelter seekers, but attacking hordes can breach defenses at night. Even a small awning can hide a sleeper. Movement, construction, repairs, mining and gunfire can wake it. An ordinary lamp offers no protection.
+Between 06:00 and 20:00, direct sunlight halves zombie movement speed and melee damage. Sunscars retain 87.5% of both. Shade and night restore normal strength. These changes apply on top of difficulty and individual traits. The former sunlight damage setting has been retired.
+
+Living zombies take no damage from sunlight and can pursue an alert across open ground. Movement, construction, repairs, mining and gunfire can wake sleepers. UV floodlights still burn zombies, even in sunlight. Ordinary lamps offer no protection.
 
 **Zombie corpses burn away in direct daylight** without spreading fire. Roofs and containers protect them. Infected people and animals can still rise in sunlight.
 
@@ -141,27 +169,31 @@ Ordinary wave and ruin arrivals have a **3% chance** to be a mutant. The eleven 
 | Mutant | What to watch for |
 | --- | --- |
 | Spitter | A green ring marks the acid splash. Move clear before it lands. |
-| Husk | A bandaged mutant that plays dead once when wounded. Finish it while it twitches. It still counts toward the limit and blocks victory. |
+| Husk | A bandaged mutant that plays dead once when wounded. Finish it while it twitches. It still counts toward the limit. |
 | Smoker | Twin vents release blinding smoke on death. Kill it well ahead of your guns. |
 | Hooktongue | The hooked tongue can drag a colonist four tiles. Break line of sight during the warning. |
 | Static | Blue sparks warn of an EMP strike on a powered turret. Overlap firing positions. |
-| Sunscar | Glowing cracks in charred skin. Direct sunlight deals roughly a quarter of its usual damage. UV lamps retain full power. |
+| Sunscar | Glowing cracks in charred skin. Retains 87.5% speed and melee damage in sunlight. UV lamps retain full power. |
 
 ### Boss encounters
 
-Each seventh-night horde, starting on night 7, has a separate **30% chance** to bring a boss. The dusk letter identifies the threat. A boss takes a place in the incoming wave. A settlement with a living boss or no space for arrivals gets no new boss. Ruins and ordinary nights never spawn bosses.
+Mara identifies the boss at dusk on **night 7**. With mutants enabled and no boss alive here, one random boss takes the first slot. At 499 of 500 it fills the last slot. At 500 it brings the count to 501. Even above the limit, only that boss can join. The Broodmother’s hounds need regular slots. Blocked arrivals retry until dawn. Later hordes have a **30% chance** if there is room and no living boss. Setting mutant frequency to zero disables new bosses. Ruins and ordinary nights never spawn bosses.
 
 | Boss | How to respond |
 | --- | --- |
 | The Ram | Step out of its marked charge. It can smash through walls. Fire while it recovers. |
 | The Conductor | Target the purple crown. Its calls accelerate nearby zombies for four seconds at a time. |
-| The Broodmother | Intercept up to four infected hounds before they reach livestock. The pack uses slots from the same wave. |
+| The Broodmother | Break sight and move quietly. Hive Mind shares what she detects. Up to four hounds enter with her using slots from the same wave. |
+
+**Hive Mind** works while the Broodmother is alive and standing, even in daylight and on recovery nights. She can share a precise sound or the last position where she saw a person with every zombie on this map, including sleepers. If she hears only a direction, the horde keeps the same level of uncertainty. Walls muffle sounds before they reach her. A short cooldown limits repeated alerts. Slip away quietly or lure the horde away with a decoy.
+
+A blocked entrance delays her pack while the other routes keep spawning. After 300 blocked ticks, the remaining pack tries another entrance together.
 
 ## Wildlife outbreaks
 
 **One beast hunter can start a map-wide outbreak.** It can infect any number of animals. Turned animals target people and other animals, passing fever on with damaging bites. They count toward the incoming wave limit, but that limit never stops an infected body from rising.
 
-Untreated animal gray fever kills in **six hours**. Tending buys time and dawn serum cures a living patient. If the animal dies, destroy the remains within an hour to beat the earliest possible return. Separate sick animals from healthy livestock and keep hunters away from the pen. Direct sunlight and UV defenses harm turned animals.
+Untreated animal gray fever kills in **six hours**. Tending buys time and dawn serum cures a living patient. If the animal dies, destroy the remains within an hour to beat the earliest possible return. Separate sick animals from healthy livestock and keep hunters away from the pen. Sunlight weakens turned animals. UV defenses burn them.
 
 **Infection chance per damaging bite** depends on the living species. A bite stopped by armor cannot infect. Each new damaging bite gets another chance, including a fatal bite. Once fever takes hold, resistance cannot prevent the body from rising.
 
@@ -181,7 +213,7 @@ All **61 Core animals** have their own four-direction zombie figures, including 
 
 Turned animals keep their short names. Their species influences how much damage they can take, how fast they move and how well they resist sharp and blunt attacks. Individual speed still varies. Check the **reanimated** condition on the Health tab for special dangers.
 
-- **Boomalopes** explode in flames again when killed as zombies. The blast radius is 4.9 cells for adults, 2.9 for juveniles and 1.9 for calves. **Boomrats** explode in a 1.9-cell radius. Keep your distance even when sunlight is about to finish them off.
+- **Boomalopes** explode in flames again when killed as zombies. The blast radius is 4.9 cells for adults, 2.9 for juveniles and 1.9 for calves. **Boomrats** explode in a 1.9-cell radius. Keep your distance when a UV lamp is about to finish them off.
 - **Thrumbos** keep much of their thick hide and can absorb several times the damage of a turned cow. **Tortoises** keep shell armor but move slowly.
 - **Cobras** can inflict toxic buildup and gray fever with the same bite. **Toxalopes** release toxic gas on death when Biotech is active.
 
@@ -206,20 +238,28 @@ Look for radio leads in the morning. Send a caravan to the marked site before th
 | Factory | Components, metals, machinery | Medium |
 | Police station | Firearms and armor | High |
 | Hospital | Medicine and a chance of serum | High |
-| Military base | Advanced guns and armor | Very high |
+| Military base | Advanced guns and armor, optional Final Transmission | Very high |
 | Ruined city | Mixed salvage and possible survivors | Extreme |
 
-Exotic goods traders may carry a dose worth 1,350 silver before trade adjustments. An infected colonist may prompt **Last call for dawn serum** if a nearby round trip looks feasible. The clinic has one guaranteed dose. The quest resolves on arrival, but the dose still has to reach the patient. The estimate cannot account for your actual caravan's rest, load or delays.
+Exotic goods traders may carry a dose worth 1,350 silver before trade adjustments. An infected colonist has a 40% chance to prompt **Last call for dawn serum** if a nearby round trip looks feasible. Only an issued offer starts the three-day cooldown. Existing cooldowns carry over from older saves. The clinic has one guaranteed dose. The quest resolves on arrival, but the dose still has to reach the patient. The estimate cannot account for your actual caravan's rest, load or delays.
+
+### Final Transmission
+
+New military base maps have a transmitter in an open courtyard. You can take the ordinary loot and leave. For the bonus cache, select the radio, choose **Start broadcast**, pick a colonist and confirm. The operator must reach the radio. Once it starts, everyone can fight or set diversions.
+
+Protect the transmitter for **120 seconds at normal speed**. Select it to check health, time and approach direction. The signal attracts local zombies. After a **15-second warning**, up to eight more arrive from the map edge. A blocked approach can trigger a fresh warning and a new direction. Kills never refill this group. Clear the ruins first or use decoys to draw attackers away.
+
+Keep a living colonist on site and the radio intact until the timer ends. Success reveals an assault rifle, six components and four units of industrial medicine nearby. Load the supplies into your caravan. Destruction or early departure ends the attempt. The radio works once and has no effect on home wave rewards.
 
 ## Build under Architect → Security
 
 | Research | Defenses |
 | --- | --- |
-| Available immediately | Timber palisade, wooden spikes, barricaded door, tin can alarm, fire trap, wooden snare |
+| Available immediately | Timber palisade, wooden spikes, barricaded door, tin can alarm, fire trap, wooden snare, noise decoy |
 | Stonecutting and Smithing | Reinforced wall, barbed wire, steel security door and reusable brace, lookout tower, field trench |
 | Autodoors and Microelectronics | Blast door, electric fence, automatic ram trap, motion sensor, UV floodlight |
 | Mechanical defenses after Smithing (600 points) | Retractable spikes and emergency shutters |
-| Automated security after Microelectronics (1,200 points) | Security console and sensor-controlled UV lights |
+| Automated security after Microelectronics (1,200 points) | Security console, sensor-controlled UV lights and decoy receivers |
 | Both Nightwatch projects, in either order | Add motors to existing spikes and shutters for remote commands and lockdowns |
 
 Keep an awake colonist within four cells of a lookout tower. Its sight range is 28 cells. A powered motion sensor detects through walls within 15 cells. A UV floodlight burns zombies within nine cells in line of sight. Cutting power stops electrical effects and slows the blast door. A fire trap is single-use and can ignite your own base.
@@ -243,7 +283,7 @@ Choose **Options → Mod settings → Nightwatch → Trap targeting**. The defau
 4. Choose what the group detects. **Zombies only** is the default. **All hostiles** lets raiders trigger an alarm. Friendly traffic never triggers an alarm. Detection is independent of trap damage. A raider can trigger spikes and cross them unharmed if traps target only zombies.
 5. Choose the response. **Confirm closure** turns on linked UV lights and raises spikes, then waits for your approval to close shutters. **Automatic** also closes shutters as soon as the doorway clears. **Manual** only warns you. Other groups keep their own settings.
 
-**Hold open** protects a retreat route until you cancel it. It overrides a closure order even after a reload or blackout. Spikes remain separate, so check friendly fire before retreating. Once sensors see no threat, automatic lights and spikes return to their prior settings. Shutters stay closed. **Lock down group** keeps defenses active until you choose **End lockdown**.
+**Hold open** protects a retreat route until you cancel it. It overrides a closure order even after a reload or blackout. Group hold and cancel commands report how many responded. Click the warning to locate unpowered motors and reissue the command after restoring power. Canceling a hold allows automatic closure again. Spikes remain separate, so check friendly fire before retreating. Once sensors see no threat, automatic lights and spikes return to their prior settings. Shutters stay closed. **Lock down group** keeps defenses active until you choose **End lockdown**.
 
 **Shutter still open** means a closure order hasn't finished. Check the console for the number of open and unpowered shutters. Clear the doorway, restore motor power or send a colonist to crank the shutter closed. Confirmed orders apply to the open shutters you approved and survive a reload or loss of sensor contact. To cancel a queued closure, use **Hold open** locally or with a powered motor, switch the group to Manual or unlink that shutter.
 
@@ -252,6 +292,8 @@ Moving spikes to a different group preserves your last manual order. A temporary
 If the console loses power, remote commands stop. Independently powered groups keep working. If the perimeter loses power, electrical effects stop and mechanical defenses keep their positions. Order a colonist to crank them locally.
 
 ### Sound the siren and evacuate
+
+Watch keeps the last evacuation results under **Defense readiness**. Check who received an order, who was already moving and who stayed behind. Select **Locate** to find someone on this map. Reviewing the list never sends new orders.
 
 At a powered console, choose **Sound siren** to play a warning. Enable **Siren on contact** in a defense group for an audible warning when it detects a threat. Automatic warnings share a five-second cooldown at normal speed.
 

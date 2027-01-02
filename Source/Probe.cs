@@ -226,7 +226,35 @@ public partial class WatchGame
             var human=PawnGenerator.GeneratePawn(PawnKindDefOf.Villager,Faction.OfAncients);
             GenSpawn.Spawn(human,spot+IntVec3.West,map);
             humanBody=Kill(human);
-            Note("Day test ready");
+            var scar=NW.Spawn(map,spot+IntVec3.East*3,kind:"Sunscar");
+            foreach(var subject in new[]{sunTests[0],scar})
+            {
+                float factor=subject==scar ? 0.875f : 0.5f;
+                var c=subject.Position;
+                Require(c.InSunlight(map),"sunlight test in darkness");
+                foreach(var stat in new[]{StatDefOf.MoveSpeed,StatDefOf.MeleeDamageFactor})
+                {
+                    float light=subject.GetStatValue(stat);
+                    map.roofGrid.SetRoof(c,RoofDefOf.RoofConstructed);
+                    float shade=subject.GetStatValue(stat);
+                    map.roofGrid.SetRoof(c,null);
+                    Require(shade>0 && Math.Abs(light/shade-factor)<0.01f,$"{stat} sun {light} shade {shade}");
+                }
+            }
+            var lamp=ThingMaker.MakeThing(NW.Def<ThingDef>("UV"));
+            lamp.SetFaction(Faction.OfPlayer);
+            GenSpawn.Spawn(lamp,spot+IntVec3.East*5,map);
+            lamp.TryGetComp<CompPowerTrader>().PowerOn=true;
+            var uvTarget=NW.Spawn(map,spot+IntVec3.East*6);
+            map.roofGrid.SetRoof(uvTarget.Position,RoofDefOf.RoofConstructed);
+            foreach(var victim in new[]{scar,uvTarget})
+            {
+                Require(map.GetComponent<WatchMap>().Lit(victim.Position),"UV offline");
+                for(int hit=0;hit<300 && !victim.Dead;hit++) NW.State(victim).PostTickInterval(90);
+                Require(victim.Dead,"UV did not kill "+victim);
+            }
+            lamp.Destroy();
+            Note("Sun and shade stats passed. UV killed an exposed Sunscar and a roofed zombie.");
         }
         int elapsed=NW.Now-initialTime;
         if(elapsed>=380 && !heard)
@@ -243,6 +271,7 @@ public partial class WatchGame
         if(elapsed>=1100 || n>50000)
         {
             Note($"Corpses destroyed exposed {exposed.Destroyed}, roofed {sheltered.Destroyed}, human {humanBody.Destroyed}");
+            Require(sunTests.All(z=>z.Spawned && !z.Dead) && gate.HitPoints==startHP,"sun harmed survivors or forced shelter");
             Require(exposed.Destroyed && !sheltered.Destroyed && !humanBody.Destroyed,"corpse sunlight");
             bool Alert(Pawn p)=>p.Spawned && NW.State(p)?.Awake==true;
             Note("Alert near "+Alert(sunTests[0])+" far "+Alert(sunTests[2])+" gate HP "+gate.HitPoints);
@@ -257,6 +286,13 @@ public partial class WatchGame
         {
             int n=step++;
             var map=Find.AnyPlayerHomeMap;
+            if(GenCommandLine.CommandLineArgPassed("nw-update")) {UpdateProbe(map); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-signal")) {SignalProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-settlements")) {SettlementProbe(map); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-combat")) {CombatProbe(map); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-decoys")) {DecoyProbe(map,n); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-calendar")) {CalendarProbe(map); return;}
+            if(GenCommandLine.CommandLineArgPassed("nw-survival")) {SurvivalProbe(map); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-hearing")) {HearingProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-mass")) {MassProbe(map,n); return;}
             if(GenCommandLine.CommandLineArgPassed("nw-apocalypse")) {ApocalypseProbe(map,n); return;}

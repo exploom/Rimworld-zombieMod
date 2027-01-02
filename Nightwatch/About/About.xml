@@ -4,13 +4,17 @@
   <packageId>nightwatch.seventhnight</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
   <loadAfter><li>Ludeon.RimWorld</li><li>CETeam.CombatExtended</li><li>VanillaExpanded.VFEArchitect</li><li>VanillaExpanded.VFESecurity</li></loadAfter>
-  <description>Choose Mara Nightwatch as storyteller to begin. Two safe nights, then waves of the dead. Every seventh night a horde arrives from up to three directions. Stay out of sight. Zombies follow sounds through open doors and can break through walls to investigate gunfire. Find serum in abandoned hospitals, brace your doors and keep the dead out of the shade.
+  <description>Choose Mara Nightwatch as storyteller to begin. Two safe nights, then waves of the dead. Every seventh night a horde arrives from up to three directions. Stay out of sight. Zombies follow sounds through open doors and can break through walls to investigate gunfire. Find serum in abandoned hospitals, brace your doors and watch for the Broodmother. She shares sights and sounds with zombies across the map.
 
-Waves grow with your settlement and ease off after losses. Adjust the population limit from 10 to 1,500 in Nightwatch settings. Watch for 20 mutant types, including three bosses that can lead the seventh-night horde.
+Waves grow with your settlement and ease off after losses. Adjust the population limit from 10 to 1,500 in Nightwatch settings. On horde nights even a full map becomes dangerous as idle zombies slowly approach the settlement. With mutants enabled and no living boss here, night 7 sends one of three bosses even at the limit.
+
+Try Final Transmission at a military base. Defend the radio for two minutes as the signal draws the dead and a group from the map edge. Carry the bonus supplies home or skip the broadcast and take the ordinary loot.
+
+Open Watch before dusk for estimated numbers, urgent gray fever cases and a silent sound preview. Heavy gunfire and explosions carry across the map. Distant listeners hear a direction. Divert them with wind-up decoys, powered receivers or throwable rattles with individual resupply settings.
 
 Recognize fallen colonists by their faces, hair, clothing and xenotype features. Strip armor before a body rises, or face it in combat. Recover surviving gear before the sun burns the remains.
 
-Clear every zombie before the next dusk to earn a choice of rewards. Every seventh night offers four choices with at least one Good or better. Open Watch to set a drop spot or claim saved rewards.
+Survive a wave night with at least one colonist at home to earn a reward at dawn. Sunlight weakens survivors. They remain on the map for later nights. Every seventh night offers four choices with at least one Good or better. Open Watch to set a drop spot or claim saved rewards.
 
 Build wooden snares under Security. Research Mechanical defenses for retractable spikes and shutters, or Automated security to link sensors and UV lights. Complete both projects to coordinate lockdowns from a security console.
 

@@ -19,9 +19,9 @@ public partial class Risen
         "NW_Animal_Boomalope" => $"Explodes in flames immediately on death. Keep more than {Rules.BoomRadius(boomStage):0.0} cells away. Its bite spreads gray fever.",
         "NW_Animal_Boomrat" => "Explodes in flames immediately on death. Keep at least two cells away. Its bite spreads gray fever.",
         "NW_Animal_Toxalope" when ModsConfig.BiotechActive => "Releases toxic gas on death. Its bite spreads gray fever.",
-        "NW_Animal_Thrumbo" or "NW_Animal_AlphaThrumbo" => "Its dense hide and massive frame still resist damage. Its bite spreads gray fever. Sunlight burns it.",
+        "NW_Animal_Thrumbo" or "NW_Animal_AlphaThrumbo" => "Its dense hide and massive frame still resist damage. Its bite spreads gray fever. Direct sunlight slows and weakens it.",
         "NW_Animal_Cobra" => "Its venomous bite causes toxic buildup and spreads gray fever.",
-        _ when NW.Beast(pawn) => "This animal has risen. Its bites spread gray fever to people and animals. Direct sunlight burns it.",
+        _ when NW.Beast(pawn) => "This animal has risen. Its bites spread gray fever to people and animals. Direct sunlight slows and weakens it.",
         _ => MutantTip(pawn.kindDef.defName) ?? base.Description
     };
 

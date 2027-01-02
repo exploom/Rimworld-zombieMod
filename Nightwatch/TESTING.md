@@ -4,7 +4,96 @@ Tested on Windows with RimWorld 1.7.5041 rev1065. Development probes used dispos
 
 ## Automated checks
 
-The .NET 10 checks cover the 19 defense buildings, both research projects, trap and sensor targeting, closure rules, 100 simulated weeks of wave scheduling, all 115 official species mappings, 460 distinct directional animal sprites, the legacy rules, texture paths and release assembly contents. See Checks/Program.cs in the source archive. The count includes repeated boundary cases.
+The .NET 10 checks cover 20 defense buildings, both research projects, weapon ranges, decoy power, crafting and stocking, treatment deadlines, trap and sensor targeting, closure rules, 100 simulated weeks of wave scheduling, all 115 official species mappings, 460 distinct directional animal sprites, legacy rules, texture paths and release assembly contents. See Checks/Program.cs in the source archive. The count includes repeated boundary cases.
+
+## Final Transmission update
+
+**Survival and orders.** A husky carried the only living colonist through a save before dawn. The test stepped across 06:00 with the patient still held. One reward and one original helmet remained after reloading. The patient counted when set down on a bed. Kidnapping, cryptosleep and an away caravan each gave zero survivors. The test forced the equipment transfer fallback and a blocked drop, then released the item by ID. A forced failed clinic search left the next request eligible. A valid offer started the cooldown. Mixed motor power produced one hold out of two. Restoring power after reload left the skipped shutter alone. Watch restored evacuation outcomes and the recorded breach after a reload. The two-settlement, legacy mid-horde, Core and graphical Combat Extended combat tests passed.
+
+**Hordes.** In the accelerated 40-limit run, 40 present plus one boss became 41 on night 7. Nights 14 and 21 each admitted zero at 41. All three boss types passed the cap test. Separate probes exercised a blocked route, a partial pack, reload and disabled mutants. The automated rules include the 499, 500 and over-limit cases.
+
+Two three-colonist colonies used the same perimeter, 100% threat, 500 limit and 3% mutant chance. Each simulated 25,000 ticks per horde, skipping intervening nights. The noisy colony broadcast every 600 ticks. Both earned three rewards with zero breaches, destroyed defenses or colonist deaths. Starting wealth differed (18,218 versus 19,334), both below the 20,000 scaling threshold. Terrain and wildlife varied, so noise alone cannot explain the different results.
+
+| Night | Arrivals each | Remaining, quiet / noisy | Defenses damaged, quiet / noisy | Survival meals left, quiet / noisy |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 34 | 37 / 7 | 0 / 13 | 68 / 70 |
+| 14 | 39 | 101 / 11 | 0 / 21 | 65 / 67 |
+| 21 | 45 | 160 / 18 | 0 / 13 | 61 / 64 |
+
+**Final Transmission.** A colonist activated the transmitter at a generated base. Three reloads covered the warning, a partly admitted wave and the revealed cache. The home horde queue stayed intact. A kill did not refill a slot. The probe also checked a stronger diversion, redirected and fully blocked edges, radio destruction, departure and transfer of a rifle to a returning pawn. That last step moves the pawn between maps directly. A full journey on the world map remains untested.
+
+Early tests showed daylight groups stalling behind buildings. The radio now occupies a courtyard. The group favors clear approaches and can walk around cover after pinpointing a pulse. In cleared 120 × 120 sites with no one defending the radio, daylight damage began at 40.8 and 108.8 seconds with one colonist on site and 51.3 seconds with five. Night contact took 24.7 seconds. A late group left 399 of 420 HP at completion. The encounter keeps the 120-second deadline, 15-second warning and eight arrivals. Contact can vary with the map, distractions and sunlight.
+
+### Sound and performance
+
+The release sound field groups tiles by travel cost. The test build also runs the earlier priority queue against the same cells. Costs matched at radii 5, 16, 28 and 40. In three paired trials of 80 fields, the 28-tile calculation took 30.58–31.90 ms with the previous queue and 3.48–5.31 ms with buckets. At 40 tiles it took 71.66–74.78 ms and 7.46–8.25 ms respectively. This measures sound propagation alone.
+
+Three runs per build used 240 ticks of gunfire with Hive Mind at each crowd size. Each used the same shelter layout and spawn seed on a fresh quicktest map. The table shows the middle of three medians, middle of three 99th percentiles, worst observed tick in milliseconds and number of ticks above 100 ms across the 720 ticks. Each pair gives the earlier and updated values in order.
+
+| Crowd | Median | 99th percentile | Worst | Above 100 ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 300 | 4.76 / 2.01 | 18.55 / 13.37 | 64.7 / 82.1 | 0 / 0 |
+| 500 | 4.63 / 4.13 | 11.18 / 11.68 | 193.3 / 179.4 | 1 / 3 |
+| 1,000 | 3.46 / 2.97 | 14.70 / 14.09 | 200.7 / 212.3 | 3 / 3 |
+| 1,500 | 7.84 / 4.96 | 16.25 / 18.40 | 455.4 / 458.3 | 3 / 3 |
+
+**Large crowds can still pause.** At 1,500, the updated runs peaked at 419.4–458.3 ms on tick 22 or 24. Those ticks issued 29–36 movement or attack jobs with no deaths or collections. Hunt decisions accounted for at most 0.41 ms. No broadcast, relay or Watch tick explained the delay. Engine path execution and combat costs remain unresolved. No dawn sample exceeded 100 ms. Quicktest variation limits comparisons of total simulation time.
+
+Paused rendering at 1,500 took 13.07 and 18.91 ms per frame at camera sizes 24 and 12. The graphical radio fight averaged 6.04 ms per frame including ten simulated ticks with eight attackers. These workloads differ substantially.
+
+## Historical horde movement, hearing and decoys
+
+The following table predates the night 7 boss exception. The old 40 + 0 result on night 7 is superseded by 40 + 1 above.
+
+**Campaign schedule.** Two accelerated runs visited all 21 consecutive dusk and dawn transitions, including preparation and recovery nights. Each simulated 600 ticks after dusk and then advanced the clock to dawn. One colony stayed quiet with a limit of 40. The other had a limit of 500 and a map-wide sound every night. Each earned 17 rewards. No colonists died and no breaches occurred on the sampled horde nights. These short runs check scheduling, forecasts and persistence. Longer fights are needed to judge balance.
+
+| Horde night | Quiet base, present + entered | Noisy base, present + entered | Cumulative rewards per base |
+| --- | ---: | ---: | ---: |
+| 7 | 40 + 0 | 44 + 34 | 5 |
+| 14 | 40 + 0 | 138 + 39 | 11 |
+| 21 | 40 + 0 | 242 + 45 | 17 |
+
+**Targeted checks.** A full map issued walking orders to idle survivors. A returning zombie retained its guidance across a night 7 reload. The movement test chose 98 inward steps in 100 trials, then dropped guidance at the outskirts. Returning to Mara after dark did not reopen the previous horde for a late reward. A separate run restored all 1,500 zombies after a batched arrival, lowered the limit and retained all of them at dawn.
+
+**Two settlements.** A map-wide sound left the other settlement quiet. The settlements were two hours apart. Each issued exactly one reward at local 06:00, at 04:00 and 06:00 on the original settlement's clock.
+
+**Core and Combat Extended.** A live assault rifle attracted a listener 19 tiles away and left one at 31 tiles unaware. A mini-turret then reached the farther listener. The probe explicitly loaded ammunition where applicable and completed weapon warmups. A distant Broodmother shared a rough bearing, then relayed a precise local noise when the cooldown expired. The one-hour surgery alert fired once across repeated updates. A subsequent systemic infection switched priority to the survival deadline.
+
+**Distractions.** The graphical tests exercised native inventory stocking, canceled and completed throws, retained weapons, landing and expiry, manual winding without power, offline command rejection, electronic draw on all three settings, cooldowns, save and reload during a countdown, saved inventory and a saved directional search. Previewing remained silent. Smoke was ignored and a bomb explosion reached a distant listener. Watch and the preview were checked at 1366 × 768.
+
+### Stress measurements
+
+The headless fixture placed the entire crowd near a sealed perimeter and generated a rifle sound at the Broodmother every 15 ticks for 240 ticks. Times are milliseconds. Peaks in the instrumented sections can occur on different ticks. The sound time includes the relay.
+
+| Zombies | Mean | Median | 99th percentile | Worst tick | Peak sound | Peak relay | Peak hunt decisions |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 2.40 | 1.95 | 8.42 | 42.8 | 0.88 | 0.04 | 0.76 |
+| 1,500 | 4.18 | 2.73 | 6.70 | 324.1 | 3.12 | 0.14 | 0.87 |
+
+Staggering search decisions limits simultaneous requests. **A pause remains at very high counts.** The measured sections do not explain the entire spike. Other runs peaked near 385 ms at 1,500. Ordinary batched arrival of 1,500 averaged 1.56 ms and peaked at 31.5 ms. Frame rendering, asynchronous pathfinding and mass deaths were not isolated in these timings.
+
+Weapons from other mods use name-based classification. The tests do not certify every ammo type, mod combination, caravan transition or long-running campaign. Older measurements and historical behavior follow below.
+
+## Persistent zombies and survival at dawn
+
+These results are from headless Core and Nightwatch runs on RimWorld 1.7.5041. Older sections below describe earlier builds, including the retired sunlight damage and kill requirements.
+
+- **Survival.** The combined test advanced through nights 6, 7 and 8. A lone downed colonist qualified at dawn. Reloading before and after dawn kept a single horde reward. An empty base and a recovery night with zombies earned nothing. Separate reward runs covered an early clear, zero kills, a legacy mid-horde save, saved offers, a blocked delivery and a successful retry.
+- **Direction.** On a clear lane near an off-center base, a quiet horde member chose an inward step in 94 of 100 seeded movement decisions. It stopped receiving guidance at the outskirts without acquiring a target. This checks movement choices, not the percentage of a wave that will reach a base on rough terrain.
+- **Pack and Hive Mind.** A blocked Broodmother route let other groups enter. After 300 ticks the pack rerouted. Reloading with just the leader through preserved the four remaining hounds. Tests covered a distant listener, footsteps, a sighting, a silent escape, cooldown persistence, daylight, a recovery night and the end of broadcasts after death.
+- **Sunlight.** Movement and melee damage in sunlight measured 50% of shaded values for an ordinary zombie and 87.5% for a Sunscar. UV killed an exposed Sunscar and a roofed zombie. Three zombies survived outdoors and left a nearby door intact. The exposed zombie corpse disappeared. A roofed zombie corpse and a human corpse remained.
+- **Repeated hordes.** A sealed base faced 25,000 ticks each on nights 7, 14 and 21, skipping intervening ordinary waves. The three defenders survived. The closest undead came within nine tiles of the center. The recovery counts were 34, 74 and 117. The perimeter took no damage in this run.
+
+### Hive Mind stress test
+
+The test placed each crowd around a prepared shelter. A simulated shot sounded at the Broodmother’s starting position every 15 ticks during a 240-tick night sample. The second sample covered 240 ticks after dawn. The slowest night tick shows that many zombies reacting at once can cause a visible pause.
+
+| Zombies | Night mean | Slowest night tick | Dawn mean |
+| ---: | ---: | ---: | ---: |
+| 500 | 4.43 ms | 136.7 ms | 4.91 ms |
+| 1,500 | 4.07 ms | 294.2 ms | 5.17 ms |
+
+These are short simulations. Map and timing variation can outweigh the difference between crowd sizes. This update did not retest graphical performance, multiple simultaneous settlements, optional mod combinations or a complete campaign.
 
 ## Sound, stealth and multiple approaches
 

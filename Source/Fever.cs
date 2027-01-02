@@ -3,6 +3,8 @@ namespace Nightwatch;
 public class Fever : HediffWithComps
 {
     float progress;
+    bool warned;
+    internal float Deadline=>Rules.Deadline(Hours,LocalHours,RequiresSerum);
     internal SurvivorLook beforeDeath;
     int Course => pawn.RaceProps.Animal ? Rules.AnimalCourse : Rules.Course;
     internal float Hours => Math.Max(0,Course-progress)/Rules.Hour;
@@ -15,6 +17,7 @@ public class Fever : HediffWithComps
     {
         base.ExposeData();
         Scribe_Values.Look(ref progress,"progress");
+        Scribe_Values.Look(ref warned,"nwSurgeryWarning");
         if(beforeDeath!=null || Scribe.mode!=LoadSaveMode.Saving)
             Scribe_Deep.Look(ref beforeDeath,"nwBeforeDeath");
     }
@@ -57,6 +60,14 @@ public class Fever : HediffWithComps
     {
         base.PostTickInterval(delta);
         if(pawn.Dead) return;
+        if(!warned && Part!=null && LocalHours is >0 and <=1 && pawn.Faction==Faction.OfPlayer && !RequiresSerum)
+        {
+            var infections=pawn.health.hediffSet.hediffs.OfType<Fever>().ToArray();
+            if(!infections.Any(f=>f.warned))
+                NW.Letter("Gray fever · urgent treatment",
+                    $"{pawn.LabelShort} has under an hour to stop the first infection from spreading. Remove all infected limbs before their deadlines or use dawn serum. Tending does not extend the surgical window.",pawn,true);
+            foreach(var infection in infections.Where(f=>f.LocalHours<=1)) infection.warned=true;
+        }
         if(Part!=null && ageTicks>=Rules.LocalWindow)
         {
             Part=null;

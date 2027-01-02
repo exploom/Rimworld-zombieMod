@@ -4,7 +4,7 @@ Nightwatch is a standalone zombie survival mod for **RimWorld 1.7**. Choose **Ma
 
 ![Mara Nightwatch on the air at dusk](Nightwatch/About/Preview.png)
 
-New campaigns default to a **500-zombie limit per settlement**. Adjust it from 10 to 1,500 in Nightwatch settings. Waves grow with your colony and ease off after losses. Each seventh-night horde has a 30% chance of a boss when mutants are enabled.
+New campaigns default to a **500-zombie limit per settlement**. Adjust it from 10 to 1,500 in Nightwatch settings. Waves grow with your colony and ease off after losses. With mutants enabled and no boss alive here, Night 7 sends one boss even at the limit. Escorts and later bosses need space. Later hordes have a 30% boss chance.
 
 [View all 20 mutants](Dist/Nightwatch-Mutants.png) · [Read the field guide](Nightwatch/README.md#mutant-field-guide) · [See 1,500 zombies in game](Dist/Nightwatch-1500.png)
 
@@ -20,9 +20,19 @@ Switching away from Mara pauses future waves. Existing zombies and infections st
 
 ## Survive by sound and sight
 
-A horseshoe landing draws nearby zombies. Rifle fire carries farther. Sound travels through open doors and around corners, and thick walls muffle it. Zombies investigate the last sound or sighting, break through obstacles and lose interest as the area quiets down. [See hearing ranges and stealth tips](Nightwatch/README.md#stay-quiet-after-dusk).
+Every seventh night, idle zombies already on the map slowly walk toward your settlement, even at the population limit. Open **Watch** before dusk to see estimated arrivals and the total threat.
 
-At dawn, use **Watch → Find next** to locate stragglers in explored areas. Use **Defense readiness** to check spent snares, unfinished closures and power failures.
+Pistols, rifles, shotguns and turrets have different ranges. Heavy weapons and loud explosions carry across the map. Distant zombies hear a direction. Nearby listeners can pinpoint the source, and the Broodmother can share what she hears. [See hearing ranges and stealth tips](Nightwatch/README.md#stay-quiet-after-dusk).
+
+Use **Watch → Sound preview** to plan a diversion. Wind a noise decoy, upgrade it with a receiver for three remote power modes, or set individual carry targets for throwable decoys. [Learn how to divert the horde](Nightwatch/README.md#divert-the-horde).
+
+[Watch forecast and treatment list](Dist/Nightwatch-Forecast.png) · [Maximum power sound preview](Dist/Nightwatch-Sound.png)
+
+**Survive until 06:00** with at least one living colonist at home to earn a reward on a scheduled wave night with zombies present. Downed colonists count, including patients being carried to safety. Direct sun halves movement speed and melee damage for most zombies. Only zombie corpses burn away in the sun.
+
+**[Final Transmission](Nightwatch/README.md#final-transmission)** is an optional defense at newly generated military bases. Start the radio, watch the announced map edge and protect it for two minutes. Collect the military cache and bring it home.
+
+At dawn, use **Watch → Find next** to locate stragglers in explored areas. Check **Gray fever** for urgent treatment deadlines and **Defense readiness** for spent snares, unfinished closures and power failures.
 
 ## Recognize former colonists
 
@@ -37,8 +47,8 @@ Compare [living Biotech and modded pawns](Dist/Nightwatch-Xenotypes-Alive.png) w
 | When | What to do |
 | --- | --- |
 | Nights 1–2 | Build a palisade, a barricaded door and wooden snares under **Architect → Security**. No new waves arrive yet. |
-| Nights 3–6 | At 20:00 local time, click the dusk alert to find the wave’s entry point. At 06:00, sunlight starts burning exposed zombies. Check under roofs for survivors. |
-| Night 7 | Expect a horde every seventh night. Watch for survivors already inside your perimeter. |
+| Nights 3–6 | At 20:00 local time, click the dusk alert to find the wave’s entry point. Stay quiet and out of sight. Ordinary waves wander until they find a lead. |
+| Night 7 | Listen for Mara’s warning. The horde approaches the outskirts before wandering. A Broodmother can share sightings and sounds with every zombie on the map, day or night. |
 | Night 8 | No new wave arrives the night after a horde. Repair defenses and reset snares while keeping watch for stragglers. |
 
 **Watch for gray fever.** Infected colonists and animals can rise after death. Send a caravan to search abandoned hospitals for dawn serum, or watch for the *Last call for dawn serum* quest.

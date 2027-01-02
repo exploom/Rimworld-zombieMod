@@ -7,6 +7,7 @@ public partial class FortDevice
     {
         get
         {
+            if(Decoy) return DecoyStatus;
             if (Security) return braced ? "Braced • passage sealed" : braceFitted ? "Brace ready" : "Unbraced";
             if (Snare) return active ? "Spent • reset required" : "Armed";
             if (Console) return Powered ? "Online" : "Offline • local automation continues";
@@ -59,6 +60,8 @@ public partial class FortDevice
             };
             yield return Button(Title(op),"Send a colonist to operate this defense by hand.",()=>ChooseWorker(op),icon);
         }
+        if(Decoy || Console)
+            foreach(var command in DecoyCommands()) yield return command;
         if (!Console && !Linkable) yield break;
         var button = Button("Defense groups","Manage this settlement's sensors, shutters, spikes and UV lights.",
             () => Find.WindowStack.Add(new FortressWindow(this)),"Console");
@@ -112,12 +115,6 @@ public sealed class FortressWindow : Window
 
     static void Label(float x,float y,float w,string text) => Widgets.Label(new Rect(x,y,w,28),text);
     static bool Button(float x,float y,float w,string text) => Widgets.ButtonText(new Rect(x,y,w,30),text);
-
-    void Command(Action<FortDevice> run)
-    {
-        foreach (var d in group.Members(watch))
-            if (d.Powered) run(d);
-    }
 
     public override void DoWindowContents(Rect r)
     {
@@ -185,13 +182,11 @@ public sealed class FortressWindow : Window
         }
         if (Button(372,140,182,"Hold shutters open"))
         {
-            Command(d=>{ if (d.Shutter) d.Open(true); });
-            group.Scan(watch);
+            group.SetHolds(watch,true);
         }
         if (Button(562,140,227,"Cancel shutter holds"))
         {
-            Command(d=>{ if (d.Shutter) d.held = false; });
-            group.Scan(watch);
+            group.SetHolds(watch,false);
         }
         Label(0,180,795,group.openOrders > 0 ?
             $"Still open: {group.openOrders}   /   No power: {group.unpoweredOrders}. Restore power, clear the doorway or close locally." :

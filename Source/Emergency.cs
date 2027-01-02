@@ -49,16 +49,42 @@ public partial class WatchMap
     internal bool RallyValid(IntVec3 c) => c.IsValid && c.InBounds(map) && c.Standable(map) &&
         !c.Fogged(map) && c.GetEdifice(map) is not Building_Door && !c.ContainsStaticFire(map);
 
+    internal sealed class EvacuationResult : IExposable
+    {
+        internal int id;
+        internal string name,reason;
+        public EvacuationResult() {}
+        internal EvacuationResult(Pawn p,string result)
+        {
+            id=p.thingIDNumber;
+            name=p.LabelShort;
+            reason=result;
+        }
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref id,"id");
+            Scribe_Values.Look(ref name,"name");
+            Scribe_Values.Look(ref reason,"reason");
+        }
+    }
+    internal List<EvacuationResult> evacuation=new();
+    internal int evacuationTick;
     internal int SendToRally()
     {
         if(!Online || !RallyValid(rally)) return 0;
         SoundSiren();
         int sent=0;
+        evacuation.Clear();
+        evacuationTick=NW.Now;
         var spots=new HashSet<IntVec3>();
         foreach(var p in map.mapPawns.FreeColonistsSpawned.ToArray())
         {
-            if(p.Downed || p.Drafted || p.InMentalState || !p.Awake() || !p.jobs.IsCurrentJobPlayerInterruptible() ||
-                p.carryTracker.CarriedThing is Pawn || p.CurJobDef==NW.Def<JobDef>("Evacuate")) continue;
+            string status=p.Downed?"Downed":p.Drafted?"Drafted":p.InMentalState?"Mental state":
+                !p.Awake()?"Asleep":p.carryTracker.CarriedThing is Pawn?"Carrying patient":
+                p.CurJobDef==NW.Def<JobDef>("Evacuate")?"Already evacuating":
+                !p.jobs.IsCurrentJobPlayerInterruptible()?"Busy":null;
+            if(status!=null){evacuation.Add(new(p,status));continue;}
+            status="No safe spot";
             foreach(var c in GenRadial.RadialCellsAround(rally,4,true))
             {
                 if(!RallyValid(c) || spots.Contains(c) || c.IsForbidden(p) ||
@@ -69,10 +95,14 @@ public partial class WatchMap
                 {
                     sent++;
                     spots.Add(c);
+                    status="Order issued";
                 }
+                else status="Order declined";
                 break;
             }
+            evacuation.Add(new(p,status));
         }
+        foreach(var patient in RescuedPatients()) evacuation.Add(new(patient,"Being rescued"));
         Messages.Message($"Evacuation orders issued to {sent} of {map.mapPawns.FreeColonistsSpawnedCount} colonists. Check stragglers.",
             new TargetInfo(rally,map),MessageTypeDefOf.NeutralEvent,false);
         return sent;

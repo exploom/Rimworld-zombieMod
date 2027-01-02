@@ -11,11 +11,21 @@ public sealed class ZombieFactor : StatPart
     public override void TransformValue(StatRequest req,ref float val)
     {
         val*=Percent(req)/100f;
-        if(parentStat==StatDefOf.MoveSpeed && req.HasThing && req.Thing is Pawn p && p.Spawned && NW.Undead(p))
-            val*=NW.State(p)?.PaceFactor ?? 1f;
+        if(!req.HasThing || req.Thing is not Pawn p || !p.Spawned || !NW.Undead(p)) return;
+        if(parentStat==StatDefOf.MoveSpeed) val*=NW.State(p)?.PaceFactor ?? 1f;
+        val*=Sunlight(p);
     }
-    public override string ExplanationPart(StatRequest req) =>
-        Percent(req)==100 ? null : $"Nightwatch difficulty × {Percent(req)}%";
+    static float Sunlight(Pawn p) =>
+        !Rules.Night(GenLocalDate.HourInteger(p.Map)) && p.Position.InSunlight(p.Map)
+            ? Rules.SunFactor(p.kindDef.defName=="NW_Sunscar") : 1f;
+    public override string ExplanationPart(StatRequest req)
+    {
+        int percent=Percent(req);
+        string detail=percent==100 ? null : $"Nightwatch difficulty × {percent}%";
+        if(req.HasThing && req.Thing is Pawn p && p.Spawned && NW.Undead(p) && Sunlight(p)<1f)
+            return (detail==null ? "" : detail+"\n")+$"Direct sunlight × {Sunlight(p)*100:0.#}%";
+        return detail;
+    }
 }
 
 public partial class WatchMap
@@ -26,6 +36,21 @@ public partial class WatchMap
     readonly List<Pawn> casters=new();
     int indexed=-1;
     internal List<Pawn> Zombies { get { IndexPawns(); return zombies; } }
+    internal Pawn PatientLocation(Pawn patient)
+    {
+        if(patient.Dead) return null;
+        if(patient.Spawned) return patient.Map==map ? patient : null;
+        var carrier=patient.CarriedBy;
+        return patient.IsFreeColonist && carrier?.Map==map && carrier.Spawned &&
+            !carrier.HostileTo(Faction.OfPlayer) && carrier.carryTracker.CarriedThing==patient ? carrier : null;
+    }
+    internal IEnumerable<Pawn> RescuedPatients()
+    {
+        foreach(var carrier in map.mapPawns.AllPawnsSpawned)
+            if(carrier.carryTracker?.CarriedThing is Pawn patient && PatientLocation(patient)==carrier)
+                yield return patient;
+    }
+    internal int SurvivorsHere=>map.mapPawns.FreeColonistsSpawnedCount+RescuedPatients().Count();
     internal List<Pawn> Targets(bool includeAnimals)
     {
         IndexPawns();
@@ -64,15 +89,18 @@ public partial class WatchMap
     }
     void Spawned(Thing t)
     {
+        if((t is Explosion or Projectile || t.def.projectile!=null && ceShot?.IsInstanceOfType(t)==true)
+           && Current.ProgramState==ProgramState.Playing)
+            battleSounds.Add((t,t.Position));
         if(t is Pawn) indexed=-1;
-        if(t is Pawn p && NW.Undead(p)) ObserveZombie(p, false);
+        if(t is Pawn p && NW.Undead(p)) ObserveZombie();
     }
     void Despawned(Thing t)
     {
         if(t is not Pawn p) return;
         indexed=-1;
         positions.Remove(p.thingIDNumber);
-        if(p.Dead && NW.Undead(p)) ObserveZombie(p, true);
+        if(NW.Undead(p)) ObserveZombie();
         if(!trackingHorde || !p.Dead) return;
         if(NW.Undead(p)) slain++;
         else if(p.IsFreeColonist) casualties++;
@@ -84,6 +112,7 @@ public partial class WatchMap
     int arrivals, slain, casualties, breaches, startCount;
     List<int> hit=new(), lost=new();
     internal string lastReport;
+    internal List<IntVec3> currentBreaches=new(), lastBreaches=new();
     internal IntVec3 rally=IntVec3.Invalid;
     internal int nextSiren;
     internal int Breaches => breaches;
@@ -97,7 +126,13 @@ public partial class WatchMap
         Scribe_Values.Look(ref casualties,"nwCasualties");
         Scribe_Values.Look(ref breaches,"nwBreaches");
         Scribe_Values.Look(ref lastReport,"nwLastReport");
+        Scribe_Collections.Look(ref currentBreaches,"nwBreachCells",LookMode.Value);
+        Scribe_Collections.Look(ref lastBreaches,"nwLastBreachCells",LookMode.Value);
+        currentBreaches??=new(); lastBreaches??=new();
         Scribe_Values.Look(ref rally,"nwRally",IntVec3.Invalid);
+        Scribe_Values.Look(ref evacuationTick,"nwEvacuationTick");
+        Scribe_Collections.Look(ref evacuation,"nwEvacuation",LookMode.Deep);
+        evacuation??=new();
         Scribe_Values.Look(ref nextSiren,"nwNextSiren");
         Scribe_Collections.Look(ref hit,"nwHit",LookMode.Value);
         Scribe_Collections.Look(ref lost,"nwLost",LookMode.Value);
@@ -109,12 +144,15 @@ public partial class WatchMap
         startCount=Count;
         arrivals=slain=casualties=breaches=0;
         hit.Clear(); lost.Clear();
+        currentBreaches.Clear();
     }
     void FinishHorde()
     {
         trackingHorde=false;
+        (currentBreaches,lastBreaches)=(lastBreaches,currentBreaches);
+        currentBreaches.Clear();
         lastReport=$"Night {night}   /   {startCount} at dusk   ·   {arrivals} entered   ·   {slain} undead killed   ·   {Count} remaining\n"+
-            $"Colonist deaths {casualties}   ·   Alive here {map.mapPawns.FreeColonistsSpawnedCount}   ·   Breaches {breaches}   ·   Defenses damaged {hit.Count-lost.Count}   ·   Destroyed {lost.Count}";
+            $"Colonist deaths {casualties}   ·   Alive here {SurvivorsHere}   ·   Breaches {breaches}   ·   Defenses damaged {hit.Count-lost.Count}   ·   Destroyed {lost.Count}";
         NW.Letter($"Horde report  /  Night {night}",lastReport,new TargetInfo(map.Center,map));
     }
     void DefenseChanged(Building b)
@@ -128,7 +166,7 @@ public partial class WatchMap
     internal void Breach(Building b)
     {
         if(!map.IsPlayerHome || b.Faction!=Faction.OfPlayer || !(b is Building_Door || b.def.building.isWall)) return;
-        if(trackingHorde) breaches++;
+        if(trackingHorde) { breaches++; currentBreaches.Add(b.Position); }
         var loc=new TargetInfo(b.Position,map);
         Messages.Message($"Perimeter breached! Zombies destroyed {b.LabelShort} at {b.Position.x}, {b.Position.z}.",
             loc,MessageTypeDefOf.ThreatBig,false);

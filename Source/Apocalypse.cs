@@ -17,10 +17,10 @@ public partial class Risen
         "NW_Smoker" => "Death releases a smoke cloud. Kill it away from your firing line.",
         "NW_Hooktongue" => "Pulls a target closer after winding up. Get behind cover to break its line of sight.",
         "NW_Static" => "Disables a powered turret with an electric pulse. Keep another gun covering it.",
-        "NW_Sunscar" => "Survives direct sunlight longer. UV lamps still burn it at full strength.",
+        "NW_Sunscar" => "Retains 87.5% speed and melee damage in sunlight. UV lamps still burn it at full strength.",
         "NW_Ram" => "Charges down a marked line. Step aside and fire while it recovers.",
         "NW_Conductor" => "Rhythmic calls accelerate the surrounding dead. Separate it from the pack.",
-        "NW_Broodmother" => "Leads infected hounds when the wave has room. Protect livestock and intercept the pack.",
+        "NW_Broodmother" => "Hive Mind alerts every zombie here to what she hears and sees, even by day. Watch for her hounds.",
         _ => null
     };
 

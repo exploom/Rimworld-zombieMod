@@ -19,6 +19,24 @@ public static class Rules
     public const int Course = 48 * Hour;
     public const int AnimalCourse = 6 * Hour;
     public const int DefaultLimit=500, MaxLimit=1500;
+    public const int Pistol=16, Rifle=28, Loud=40, MapWide=int.MaxValue;
+    public static int WeaponRange(string name,bool turret)
+    {
+        bool Has(string part)=>name.Contains(part,StringComparison.OrdinalIgnoreCase);
+        if(Has("Grenade") || Has("Foam")) return 0; // blast handled at impact
+        if(Has("Minigun") || Has("Mortar") || Has("Rocket") || Has("Cannon") ||
+            Has("TurretSniper") || Has("HeavyTurret") || Has("Doomsday") || Has("TripleLauncher"))
+            return MapWide;
+        if(turret || Has("Shotgun") || Has("ChainShot")) return Loud;
+        if(Has("Pistol") || Has("Revolver")) return Pistol;
+        if(Has("Bow") || Has("Pilum")) return 8;
+        return Rifle;
+    }
+    public static int DecoyRange(int mode)=>mode switch { 0=>20,1=>40,_=>MapWide };
+    public static int DecoyWatts(int mode)=>mode switch { 0=>100,1=>300,_=>1000 };
+    public static int DecoyCooldown(int mode)=>60*(mode switch { 0=>30,1=>60,_=>180 });
+    public static float Deadline(float survival,float local,bool serumOnly)=>
+        serumOnly ? survival : Math.Min(survival,local);
     public static readonly string[] Common = { "Brute","Burster","BeastHunter","Runner","Screamer",
         "Clinger","Shade","Sapper","Thornback","Feeder","Vaulter" };
     public static readonly string[] Rare = { "Spitter","Husk","Smoker","Hooktongue","Static","Sunscar" };
@@ -31,10 +49,16 @@ public static class Rules
         if(roll>=Math.Clamp(percent,0,10)*Slots) return "Risen";
         return roll%5==4 ? Rare[roll/5%Rare.Length] : Common[roll/5%Common.Length];
     }
+    public static bool FirstBoss(int night,int percent,bool existing) => night==7 && percent>0 && !existing;
     public static bool BossRoll(int night,int percent,int incoming,bool existing,int roll) =>
-        Horde(night) && percent>0 && incoming>0 && !existing && roll<30;
-    public static int Exposure(int sunlight,bool sunscar,bool uv) =>
-        Math.Max(sunscar ? (sunlight+3)/4 : sunlight,uv ? 100 : 0);
+        FirstBoss(night,percent,existing) ||
+        night>7 && Horde(night) && percent>0 && incoming>0 && !existing && roll<30;
+    public static int ArrivalRoom(int limit,int present,bool reserveBoss) =>
+        Math.Max(reserveBoss?1:0,limit-present);
+    public static float SunFactor(bool sunscar) => sunscar ? 0.875f : 0.5f;
+    public static bool Scheduled(int night) => night>=3 && !Rest(night);
+    public static bool Survived(int night,int eligible,int awarded,int colonists) =>
+        Scheduled(night) && eligible==night && awarded!=night && colonists>0;
     // Only definitions packaged with the mod get a species-specific graphic.
     public static string AnimalKind(string race, Func<string,bool> available)
     {
@@ -107,7 +131,7 @@ public static class Rules
     public static float Toughness(float wealth) => 0.5f + 0.25f*WealthFactor(wealth);
     public static int Wave(int night, int defenders, int limit, int present, float scale, float wealth)
     {
-        if (night < 3 || Rest(night)) return 0;
+        if (!Scheduled(night)) return 0;
         int week = (night - 1) / 7;
         int population=Math.Max(1,defenders);
         int basis = population + Math.Min(week,12);

@@ -95,7 +95,6 @@ public partial class WatchGame
             {
                 Find.Storyteller.def=NW.Def<StorytellerDef>("Mara");
                 Find.Storyteller.Notify_DefChanged();
-                settings.sunlight=0;
                 AtHour(map,12);
                 foreach(var cell in CellRect.CenteredOn(center,9))
                 {
@@ -267,7 +266,6 @@ public partial class WatchGame
         var kept=covered.apparel.WornApparel.First();
         exposed.Kill(null);covered.Kill(null);
         map.roofGrid.SetRoof(covered.Corpse.Position,RoofDefOf.RoofConstructed);
-        settings.sunlight=100;
         for(int k=0;k<20;k++) w.ProbeSun();
         Require(burned.Destroyed && !kept.Destroyed && kept.Wearer==covered,"sunlight or roof");
         Note("Stripping, sunlight, roof and reload passed");

@@ -21,8 +21,10 @@ internal sealed class NightReward : IExposable
         var reward=new NightReward {night=night,announce=true};
         foreach(int tier in Rules.RewardTiers(Rules.Horde(night),Rand.Range))
         {
-            var pool=RewardPack.All.Where(p=>p.tier==tier && !reward.offers.Contains(p.id) && p.Available);
-            reward.offers.Add(pool.RandomElement().id);
+            var candidates=RewardPack.All.Where(p=>!reward.offers.Contains(p.id) && p.Available).ToList();
+            if(candidates.Count==0) break;
+            int nearest=candidates.Min(p=>Math.Abs(p.tier-tier));
+            reward.offers.Add(candidates.Where(p=>Math.Abs(p.tier-tier)==nearest).RandomElement().id);
         }
         return reward;
     }
@@ -117,55 +119,48 @@ public partial class WatchMap
 {
     internal List<NightReward> rewards=new();
     internal IntVec3 dropSpot=IntVec3.Invalid;
-    int eligibleNight=-1, clearNight=-1, awardedNight=-1;
-    internal bool ClearByDusk => Watching && night>0 && eligibleNight==night && awardedNight!=night && Count>0;
+    int eligibleNight=-1, awardedNight=-1;
+    // False on older saves so legitimate mid-wave rewards remain claimable.
+    bool waitingForDusk;
+    internal bool AwaitingDawn => Watching && Rules.Scheduled(night) && eligibleNight==night && awardedNight!=night;
 
     void SaveRewards()
     {
+        Scribe_Values.Look(ref waitingForDusk,"nwWaitingForDusk");
         Scribe_Values.Look(ref eligibleNight,"nwEligibleNight",-1);
-        Scribe_Values.Look(ref clearNight,"nwClearNight",-1);
         Scribe_Values.Look(ref awardedNight,"nwAwardedNight",-1);
         Scribe_Values.Look(ref dropSpot,"nwRewardSpot",IntVec3.Invalid);
         Scribe_Collections.Look(ref rewards,"nwRewards",LookMode.Deep);
         rewards??=new();
     }
 
-    void ResetRewardProgress() => eligibleNight=clearNight=-1;
+    void ResetRewardProgress() => eligibleNight=-1;
 
-    // Despawn fires before the dead pawn leaves mapPawns. Check the other
-    // pawns, and use the actual death hour, not the next 30-tick wave update.
-    void ObserveZombie(Pawn p,bool death)
+    // Even a brief encounter between two map ticks qualifies. Never pay on a kill.
+    void ObserveZombie()
     {
-        if(!monitoring || !Watching || Current.ProgramState!=ProgramState.Playing) return;
+        if(waitingForDusk || !monitoring || !Watching || Current.ProgramState!=ProgramState.Playing) return;
         int hour=GenLocalDate.HourInteger(map);
-        int cycle=hour==20 && lastHour!=20 ? night+1 : night;
-        if(cycle<=0 || awardedNight==cycle) return;
-        if(Rules.Night(hour)) eligibleNight=cycle;
-        clearNight=-1;
-        if(!death || eligibleNight!=cycle) return;
-        foreach(var other in map.mapPawns.AllPawnsSpawned)
-            if(other!=p && !other.Dead && NW.Undead(other)) return;
-        clearNight=cycle;
-        // A 20:00 death may precede the new night's wave scheduling.
-        if(cycle==night && pending==0) EarnReward();
+        if(Rules.Night(hour)) eligibleNight=hour==20 && lastHour!=20 ? night+1 : night;
     }
 
-    void EarnReward()
+    void Dawn()
     {
-        if(awardedNight==night) return;
-        rewards.Add(NightReward.Roll(night));
-        awardedNight=night;
+        pending=0;
+        if(!waitingForDusk && Rules.Survived(night,eligibleNight,awardedNight,SurvivorsHere))
+        {
+            var rolled=NightReward.Roll(night);
+            if(rolled.offers.Count>0) rewards.Add(rolled);
+            else Log.Warning("[Nightwatch] No reward packs available for night "+night);
+            awardedNight=night;
+        }
+        ResetRewardProgress();
     }
 
     void CheckRewards(int hour)
     {
-        if(night>0 && awardedNight!=night)
-        {
-            if(Rules.Night(hour) && Count>0) eligibleNight=night;
-            if(clearNight==night && pending==0 && Count==0) EarnReward();
-        }
-        // Open outside the death callback, including after a save between
-        // earning the reward and displaying the window.
+        if(!waitingForDusk && Rules.Night(hour) && Count>0) eligibleNight=night;
+        // A deferred offer stays available even after the next night begins.
         if(rewards.Count==0 || Find.WindowStack.IsOpen<RewardWindow>()) return;
         var next=rewards.FirstOrDefault(r=>r.announce);
         if(next!=null) Find.WindowStack.Add(new RewardWindow(this,next));
